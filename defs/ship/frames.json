@@ -1,0 +1,23 @@
+[
+  {
+    "def_type": "FrameDef",
+    "defName": "StandardFrame",
+    "label": "def.FrameDef.StandardFrame.label",
+    "description": "def.FrameDef.StandardFrame.description",
+    "hp": 100,
+    "mass": 5,
+    "buildCost": {
+      "materials": 2
+    }
+  },
+  {
+    "def_type": "FrameDef",
+    "defName": "ReinforcedFrame",
+    "label": "def.FrameDef.ReinforcedFrame.label",
+    "hp": 200,
+    "mass": 9,
+    "buildCost": {
+      "materials": 5
+    }
+  }
+]

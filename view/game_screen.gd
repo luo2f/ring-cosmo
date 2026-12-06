@@ -1,0 +1,1685 @@
+## RingCosmo · 游戏入口（可停留）
+## 构建一艘演示船 + 管线 + 两名乘员，实例化现有占位视图；不自动退出。
+## 数据层仍是纯 RefCounted，这里只负责把数据映射到场景树。
+## UI 全部在 CanvasLayer("UI") 里，摄像机平移缩放不影响界面。
+## 〔关联导览〕读取 → defs/**/*.json（经 DefDatabase）、assets/config/pawn/*.json、scenes/{ship,pawn,ui/demo_panel}.tscn
+## 产出 → 场景树视图、30 Hz 主循环、输入指令流、UI 刷新；世界构建见 _build_world
+## 调用方 → project.godot 启动链 title.tscn → game.tscn（本脚本为根节点脚本）
+## 扩展点 → 新系统挂 _process 累加器或 _step_*；新增 UI 必须挂 UI(CanvasLayer 2)
+extends Node2D
+class_name GameScreen
+
+const TITLE_SCENE := "res://scenes/title.tscn"
+## 模拟步长：30 ticks / 现实秒；1 游戏天 = 30000 ticks（WorldClock）
+const STEP_SECONDS := 1.0 / 30.0
+## 建造速度：每点 Construction 能力每秒推进的工作量
+const BUILD_RATE := 2.0
+## 拆除返还比例：抄 RimWorld BuildableDef.resourcesFractionWhenDeconstructed = 0.5
+const DEMOLISH_REFUND := 0.5
+## 需求衰减系数（每秒 = decayRate × 0.002）：Hunger 1.0 → 12 游戏小时衰减至 0，
+## Rest 0.75 → 16 游戏小时。与 PawnAI.DECAY_SCALE 同值，保证两条路径一致
+const NEED_DECAY_SCALE := 0.002
+## 有管道供氧的房间里氧气每秒回升量（不降反回，睡一觉也能回满）
+const OXYGEN_RESUPPLY_RATE := 0.004
+## 演示船开局物资。正式版应由星域 / 贸易 / 打捞供给，这里只为让建造与拆除闭环跑得通。
+const DEMO_STOCK: Dictionary = {"materials": 60.0, "steel": 30.0}
+
+## 状态效果 → 台词情境（出现时本人喊一句）
+const HEDIFF_SPEECH: Dictionary = {
+	"Malnourished": "hungry",
+	"Suffocating": "suffocate",
+	"Exhausted": "tired",
+}
+
+var _step_accum := 0.0
+## 闲置行为用的随机源：不固定种子，每次开局的三钟选择不同
+var _rng := RandomNumberGenerator.new()
+## 世界时钟：每 tick +1，顶栏右上显示时间与安全运行天数
+var clock := WorldClock.new()
+var _clock_text := ""
+## 时间倍速（1x / 3x / 5x）：只把现实时间放大喂给模拟累加器，tick 内逻辑不变
+var time_scale: float = 1.0
+## 氧气供给：房间索引 -> true（房间里有氧气管且管段连到供氧设施）
+var oxygen_rooms: Dictionary = {}
+## 乘员行为日志（设置开关 / 自运行观察共用）
+var behavior_log := BehaviorLog.new()
+var _log_enabled := false
+## 自运行观察：--autorun-days=N 时 5 倍速跑到第 N 天结束，落日志自动退出
+var _autorun_days := 0
+var _autorun_done := false
+## 管制面板（作息）
+var restrict_panel: RestrictPanel = null
+## 右上角倍速按钮：倍率 -> Button
+var speed_buttons: Dictionary = {}
+## 底边栏当前页签："" / "build" / "work" / "crew"
+var active_tab := ""
+const TAB_HINTS: Dictionary = {
+	"build": "建筑：点上方设施选中，Q/E 旋转，左键入建造队列，右键取消",
+	"work": "工作：待实现（分配任务优先级，影响 Pawn 决策）",
+	"crew": "人员：待实现（名册 / 芯片植入 / 信任）",
+	"restrict": "管制：设置植入芯片乘员的作息（入睡 / 起床小时），自由民不可管制",
+}
+
+var db: DefDatabase = null
+var grid: FrameGrid = null
+var rooms: RoomDetector = null
+var pipes: PipeGrid = null
+var chipped: Pawn = null
+var free: Pawn = null
+## 本次开局全部乘员：1 芯片 + 2 自由民。遍历统一用此数组。
+var crew: Array[Pawn] = []
+var startup_seed: int = 0
+var pipe_view: PipeView = null
+var nav: NavGrid = null
+var select_view: SelectView = null
+var info_panel: InfoPanel = null
+var build_panel: BuildPanel = null
+var build_ghost: BuildGhost = null
+var build_queue_panel: BuildQueuePanel = null
+var work_panel: WorkPanel = null
+var message_log: MessageLog = null
+var float_menu: FloatMenu = null
+var structure_labels: StructureLabels = null
+var ship_view: ShipView = null
+var shape_cache: ShapeCache = null
+var build_queue: BuildQueue = null
+## 玩家排队工作（Shift+右键菜单入队）：数据层，按 tick 顺序被空闲乘员取用。
+var work_queue: WorkQueue = null
+## Pawn -> 正在执行中的排队条目 id，用于完工时 finish。
+var _queued_running: Dictionary = {}
+var layout: ShipLayout = null
+var camera: CameraRig = null
+var speech_layer: SpeechLayer = null
+var bottom_bar: BottomBar = null
+## RimWorld 式 UI：顶部头像条 / 左上资源竖列 / 右下状态角
+var crew_strip: CrewStrip = null
+var resource_column: ResourceColumn = null
+var status_corner: StatusCorner = null
+var _resource_accum := 0.0
+## 温度模型：舱内宜居 / 舱内失压 / 舱外宇宙背景温度（只查询不模拟）
+var temperature := TemperatureModel.new()
+var cursor_temp: CursorTemperature = null
+## 小人悬浮卡（鼠标停在小人身上出信息卡）
+var hover_card: PawnHoverCard = null
+## 人物详情大窗（Tab 打开选中单位）
+var bio_window: BioWindow = null
+## 光标位置从 InputEvent 里存：get_viewport().get_mouse_position() 不随注入事件更新
+var mouse_pos := Vector2.ZERO
+## 鼠标是否真实移动过：没移动前不显示光标温度，避免开局在 (0,0) 常驻一个框
+var _mouse_seen := false
+## 船体刚体：整艘船是宇宙中一个独立物理件（位置 / 速度 / 朝向 / 角速度）
+var ship_body := ShipBody.new()
+var mass_calc: MassCalculator = null
+## 相机模式按钮（跟随飞船 / 宇宙固定）
+var camera_mode_buttons: Dictionary = {}
+## 星域尺寸 = 飞船像素尺寸 × 该倍数（用户定：至少 50 倍，避免过快离开频繁生成）
+const SECTOR_SHIP_MULTIPLE := 50.0
+## Pawn → PawnViewLayers，气泡与发声点都要用它换算视觉位置
+var pawn_views: Dictionary = {}
+
+@onready var ui_layer: CanvasLayer = get_node_or_null("UI") as CanvasLayer
+@onready var top_label: Label = get_node_or_null("UI/TopLabel") as Label
+@onready var hint_label: Label = get_node_or_null("UI/HintLabel") as Label
+@onready var clock_label: Label = get_node_or_null("UI/ClockLabel") as Label
+@onready var back_button: Button = get_node_or_null("UI/BackButton") as Button
+
+
+
+func _ready() -> void:
+	camera = get_node_or_null("Camera") as CameraRig
+	# 命令行 --verbose / --no-verbose 优先，随后按设置决定是否开本次运行的日志文件
+	GameSettings.apply_cmdline()
+	DebugLog.open_run("game")
+	Voice.set_enabled(GameSettings.voice_enabled)
+	# 自运行观察：--autorun-days=N 固定 5 倍速静音跑到第 N 天结束自动退出
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--autorun-days="):
+			_autorun_days = maxi(1, int(arg.get_slice("=", 1)))
+	if _autorun_days > 0:
+		time_scale = 5.0
+		Voice.set_enabled(false)
+	_log_enabled = GameSettings.behavior_log or _autorun_days > 0
+	GameSettings.changed.connect(_on_settings_changed)
+	if not _build_world():
+		DebugLog.error("game", "演示世界构建失败")
+		return
+	_build_views()
+	if back_button != null:
+		back_button.pressed.connect(_return_to_title)
+	DebugLog.info("game", "已进入游戏：船体 %dx%d，舱室 %d，乘员 2，形状 %d，管线 3 层" % [
+		grid.size.x, grid.size.y, layout.rooms.size(), shape_cache.shapes.size()
+	])
+
+
+func _exit_tree() -> void:
+	# 行为日志开着就落一份，防止白记
+	if _log_enabled and not behavior_log.entries.is_empty():
+		var path := behavior_log.flush("退出游戏时落盘", clock.tick)
+		print("[BehaviorLog] ", path)
+	# 回标题后不该还听见舱里的说话声；autoload 的 signal 也一并断开
+	Voice.stop_all()
+	if GameSettings.changed.is_connected(_on_settings_changed):
+		GameSettings.changed.disconnect(_on_settings_changed)
+	DebugLog.close_run()
+
+
+func _build_world() -> bool:
+	db = DefDatabase.new()
+	if not db.load_all():
+		push_error("[Game] Def 加载失败：%d 条错误" % db.errors.size())
+		return false
+
+	# 形状预处理：命中缓存就不重新解析，sha256 不同才重建并落盘
+	shape_cache = ShapeCache.new()
+	shape_cache.build(db)
+
+	# 玩家舰复用敌舰同一布局生成器，但保留全舱室；每次启动只随机布局种子。
+	var startup_rng := RandomNumberGenerator.new()
+	startup_rng.randomize()
+	startup_seed = startup_rng.randi()
+	layout = ShipLayout.generate(db, {
+		"scale": "medium",
+		"wealth": 200.0,
+		"all_rooms": true,
+		"randomize_rooms": true,
+		"size_jitter": true,
+		"seed": startup_seed,
+	})
+	grid = FrameGrid.new(layout.size, db)
+	grid.shape_cache = shape_cache
+	layout.apply_to(grid)
+	_seed_stock()
+
+	# 寻路图必须在设施摆好之后建，否则不可通行设施会被当成可走
+	nav = NavGrid.new()
+	nav.build(grid.size, grid.walkable_map())
+
+	rooms = RoomDetector.new(grid)
+	rooms.recompute()
+
+	# 管线：电力沿舰桥走廊；氧气主干沿走廊 + 每间舱室一条横管穿墙接主干（预览船全舱供氧）；
+	# 弹药沿动力室前一行
+	pipes = PipeGrid.new(layout.size, db)
+	var span := layout.bridge_span()
+	for y in range(span.x, span.y + 1):
+		pipes.set_pipe(Vector2i(layout.bridge_column, y), "PowerCable")
+	# 氧气主干：舰桥整列贯通到船首尾，驾驶室 / 动力室的横管才能接上
+	for y in range(1, layout.size.y - 1):
+		pipes.set_pipe(Vector2i(layout.bridge_column, y), "OxygenPipe")
+	for x in range(3, layout.size.x - 3):
+		pipes.set_pipe(Vector2i(x, layout.size.y - 4), "AmmoLine")
+	for room in layout.rooms:
+		if bool(room["ship_spine"]):
+			continue
+		var rect: Rect2i = room["rect"]
+		var mid_y := rect.position.y + rect.size.y / 2
+		var end_x := rect.position.x + rect.size.x - 1
+		for x in range(rect.position.x, end_x + 1):
+			pipes.set_pipe(Vector2i(x, mid_y), "OxygenPipe")
+		# 穿墙连主干：舰桥侧的墙格也走管（舰桥列整列已有氧气管）
+		var wall_x := layout.bridge_column - 1 if rect.position.x < layout.bridge_column \
+			else layout.bridge_column + 1
+		pipes.set_pipe(Vector2i(wall_x, mid_y), "OxygenPipe")
+	_refresh_oxygen_supply()
+	# 温度依赖「房间 + 供氧」两张表，供氧算完再配置
+	temperature.configure(rooms, oxygen_rooms)
+
+	build_queue = BuildQueue.new()
+	work_queue = WorkQueue.new()
+	crew = PawnFactory.generate_crew(db, startup_seed + 1)
+	if crew.size() != 3:
+		push_error("[Game] 开局乘员生成失败：期望 3 人，实际 %d" % crew.size())
+		return false
+	chipped = crew[0]
+	free = crew[1]
+	for i in range(crew.size()):
+		var y := span.x + 1 + i
+		Locomotion.place(crew[i], _first_walkable(Vector2i(layout.bridge_column, y)))
+	# 演示用：让第一名自由民的饥饿接近临界，进场约 2 秒即可看到需求驱动出的状态效果
+	free.needs["Hunger"]["value"] = 0.24
+	print("[Startup] seed=%d ship=%s crew=%s" % [startup_seed,
+		_layout_signature(), _crew_signature()])
+	_dump_layout()
+	return true
+
+
+## 氧气供给计算：从供氧设施（OxygenGenerator）脚下的氧气管沿管道 4 邻域 BFS，
+## 活管网覆盖到的房间全部供氧；没连到供氧设施的管段是死管，其房间照常耗氧。
+func _refresh_oxygen_supply() -> void:
+	oxygen_rooms.clear()
+	if pipes == null or grid == null or rooms == null:
+		return
+	var pipe_set := {}
+	for at in pipes.pipe_cells("oxygen"):  # PipeGrid 以介质名（小写）存格，不是 Def 名
+		pipe_set[at] = true
+	var frontier: Array[Vector2i] = []
+	for at in grid.cells.keys():
+		if str(grid.cells[at].get("structure", "")) != "OxygenGenerator":
+			continue
+		# 种子：供氧设施占地格 + 四邻的氧气管
+		if pipe_set.has(at):
+			frontier.append(at)
+		for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var next: Vector2i = at + offset
+			if pipe_set.has(next):
+				frontier.append(next)
+	var visited := {}
+	var head := 0
+	while head < frontier.size():
+		var current: Vector2i = frontier[head]
+		head += 1
+		if visited.has(current):
+			continue
+		visited[current] = true
+		if int(rooms.cell_to_room.get(current, -1)) >= 0:
+			oxygen_rooms[int(rooms.cell_to_room[current])] = true
+		for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var next: Vector2i = current + offset
+			if pipe_set.has(next) and not visited.has(next):
+				frontier.append(next)
+
+
+func _room_supplied(cell: Vector2i) -> bool:
+	if rooms == null:
+		return false
+	return oxygen_rooms.has(int(rooms.cell_to_room.get(cell, -1)))
+
+
+## 把开局物资堆到仓库舱室：建造扣料与拆除返还都从全船总量走，放哪一格不影响结算。
+func _seed_stock() -> void:
+	for room in layout.rooms:
+		if str(room["function"]) != "CargoBay":
+			continue
+		var rect: Rect2i = room["rect"]
+		var at := rect.position + Vector2i(1, 1)
+		if not grid.is_walkable(at):
+			at = rect.position
+		for key in DEMO_STOCK.keys():
+			grid.add_item(at, str(key), float(DEMO_STOCK[key]))
+		return
+
+
+func _layout_signature() -> String:
+	var parts := PackedStringArray()
+	for room in layout.rooms:
+		parts.append("%s:%s" % [str(room["def_name"]), str(room["rect"])])
+	return "|".join(parts)
+
+
+func _crew_signature() -> String:
+	var parts := PackedStringArray()
+	for pawn in crew:
+		parts.append("%s/%s/%s/%s" % [pawn.label(), str(pawn.appearance),
+			"/".join(pawn.traits), str(pawn.abilities)])
+	return "|".join(parts)
+
+
+## 布局调试输出：详细日志开启时走 DebugLog 全量转储（ASCII + 舱室表 + 设施落位 + 敌舰抽样），
+## 否则只留一行摘要。粒度由「设置 · 输出详细日志」控制。
+func _dump_layout() -> void:
+	var pawns := crew
+	if DebugLog.is_verbose():
+		DebugLog.dump_world(db, layout, grid, pawns)
+		return
+	DebugLog.info("ship", "布局 %s %dx%d：舱室 %d 间，设施 %d 座（未摆 %d）" % [
+		layout.scale_name, layout.size.x, layout.size.y, layout.rooms.size(),
+		layout.placed_count, layout.missed_count])
+
+
+## 舱室名单：[中央舰桥] 驾驶室 / 动力室 / 卧室 …
+func _room_label_list() -> PackedStringArray:
+	var out := PackedStringArray()
+	for room in layout.rooms:
+		var label := Loc.def_label(str(room["def_name"]), db)
+		out.append("[%s]" % label if bool(room["ship_spine"]) else label)
+	return out
+
+
+## 从给定格开始向下找第一个可走格，避免乘员落在墙或设施里。
+func _first_walkable(from: Vector2i) -> Vector2i:
+	for step in range(0, 8):
+		for offset: Vector2i in [Vector2i(0, step), Vector2i(0, -step)]:
+			var at: Vector2i = from + offset
+			if grid.is_walkable(at):
+				return at
+	return from
+
+
+func _build_views() -> void:
+	var ship_scene := load("res://scenes/ship.tscn") as PackedScene
+	var ship := ship_scene.instantiate() as ShipView
+	add_child(ship)
+	ship_view = ship
+	ship.bind(grid, rooms)
+	ship.bind_build_queue(build_queue)
+	# 17×20 的船按 1:1 落屏：宽 544 / 高 640，正好落在顶栏与底边栏之间
+	ship.position = Vector2(430.0, 140.0)
+	ship.scale = Vector2(1.0, 1.0)
+	# 船体刚体：位置/朝向从这里驱动，视图只做映射
+	mass_calc = MassCalculator.new(grid)
+	ship_body.position = ship.position
+	ship_body.refresh(mass_calc)
+	# 相机跟随这艘船
+	if camera != null:
+		camera.target = ship
+		# 视口中心对准船体几何中心（Camera2D.position 是视图中心，不是目标原点）
+		camera.target_local_center = Vector2(layout.size) * FrameGrid.CELL_SIZE * 0.5
+		# 星域尺寸：飞船像素尺寸 × 50（至少），相机可平移范围按星域给
+		var ship_px := Vector2(layout.size) * FrameGrid.CELL_SIZE
+		var sector_px := ship_px * SECTOR_SHIP_MULTIPLE
+		var sector_center := ship.position + ship_px * 0.5
+		camera.set_pan_limit(Rect2(sector_center - sector_px * 0.5, sector_px))
+
+	pipe_view = PipeView.new()
+	add_child(pipe_view)
+	pipe_view.bind(pipes)
+	pipe_view.position = ship.position
+	pipe_view.scale = ship.scale
+	# 管线层默认关闭（RimWorld 式覆盖层），按 P 才显示
+	pipe_view.set_layer_visible(false)
+
+	var pawn_scene := load("res://scenes/pawn.tscn") as PackedScene
+	for subject in crew:
+		var pawn := subject as Pawn
+		var view := pawn_scene.instantiate() as PawnViewLayers
+		ship.add_child(view)
+		view.bind(pawn)
+		view.tick_interval = STEP_SECONDS / time_scale
+		view.position = pawn.pos * FrameGrid.CELL_SIZE
+		pawn_views[pawn] = view
+		# 演示船放大了 2.6 倍，名字标签会压住人物；身份改由侧栏说明
+		if view.status_label != null:
+			view.status_label.visible = false
+
+	var sector_gen := SectorGen.new()
+	sector_gen.configure(db)
+	var sector := sector_gen.generate("StandardSector", Vector2i(3, 4), 0)
+	var sector_view := SectorView.new()
+	add_child(sector_view)
+	sector_view.bind(sector)
+	sector_view.position = Vector2(1280.0, 190.0)
+	sector_view.scale = Vector2(2.4, 2.4)
+
+	# UI 一律挂在 CanvasLayer 下：摄像机缩放/平移不动界面
+	var ui_root: Node = ui_layer if ui_layer != null else self
+
+	# 设施名与预览文字统一用 UI 主题字体（项目未注册翻译文件，字形回退引擎字体）
+	var ui_font: Font = null
+	if hint_label != null:
+		ui_font = hint_label.get_theme_font("font")
+
+	# 对话气泡：世界层、不随船体缩放
+	speech_layer = SpeechLayer.new()
+	add_child(speech_layer)
+	speech_layer.configure(ui_font)
+
+	structure_labels = StructureLabels.new()
+	# 挂世界层：位置与船同坐标系（天然正确）；文字用 draw_set_transform 抵消相机旋转
+	add_child(structure_labels)
+	structure_labels.configure(grid, db, ship, ui_font)
+
+	var panel_scene := load("res://scenes/ui/demo_panel.tscn") as PackedScene
+	var panel := panel_scene.instantiate() as DemoPanel
+	ui_root.add_child(panel)
+	panel.offset_left = 1210.0
+	panel.offset_top = 400.0
+	panel.offset_right = 1570.0
+	panel.offset_bottom = 604.0
+	panel.set_text("船体：%d×%d　舱室 %d 间\n%s\n乘员：1 芯片 + 2 自由民（随机生成）\n蓝衣看真实属性；橙衣只信自称\n管线：电力 / 氧气 / 弹药 · 按 P 切层\n滚轮缩放 · 中键拖平移" % [
+		layout.size.x, layout.size.y, layout.rooms.size(),
+		"、".join(_room_label_list())])
+
+	build_queue_panel = BuildQueuePanel.new()
+	ui_root.add_child(build_queue_panel)
+	build_queue_panel.position = Vector2(1210.0, 668.0)
+	build_queue_panel.size = Vector2(360.0, 168.0)
+	build_queue_panel.setup()
+	build_queue_panel.cancel_requested.connect(_cancel_job)
+	build_queue_panel.pause_toggled.connect(_on_queue_pause_toggled)
+	build_queue_panel.priority_changed.connect(_on_queue_priority_changed)
+	build_queue_panel.assign_requested.connect(_on_queue_assign_requested)
+	build_queue_panel.refresh(build_queue.jobs, db, build_queue.paused)
+
+	# 左上资源竖列：抄 RimWorld ResourceCounter，读全船物资总量
+	resource_column = ResourceColumn.new()
+	ui_root.add_child(resource_column)
+	resource_column.setup(grid, db, ui_font)
+
+	if top_label != null:
+		top_label.text = "演示船体 · 墙/门/管线/设施均为占位贴图"
+
+	# 左下信息面板：摘要 + 维度按钮 + 维度详情弹框；无选中时整体隐藏
+	info_panel = InfoPanel.new()
+	ui_root.add_child(info_panel)
+	info_panel.position = Vector2(24.0, 240.0)
+	info_panel.size = Vector2(380.0, 646.0)
+	info_panel.setup(db, grid)
+
+	# 选择器最后挂，保证选框和选中环画在船体/人物之上
+	select_view = SelectView.new()
+	add_child(select_view)
+	# 先连信号再 configure：configure 内部会 emit 一次首帧选中，连晚了面板就是空的
+	select_view.selection_changed.connect(_on_selection_changed)
+	select_view.context_requested.connect(_on_context_requested)
+	select_view.configure(grid, nav, ship, crew)
+
+	build_panel = BuildPanel.new()
+	ui_root.add_child(build_panel)
+	build_panel.setup(db)
+	# 面板统一从底栏上沿弹出（_layout_ui 里精确定位）
+	# Architect 根节点铺满视口（子控件各自贴底栏），位置交给 _layout_ui
+	build_panel.position = Vector2.ZERO
+	build_panel.item_picked.connect(_on_build_item_picked)
+	build_panel.command_picked.connect(_on_build_command)
+
+	build_ghost = BuildGhost.new()
+	add_child(build_ghost)
+	build_ghost.ui_font = ui_font
+	build_ghost.configure(grid, db, ship)
+	build_ghost.requested.connect(_on_build_requested)
+	build_ghost.demolish_requested.connect(_on_demolish_requested)
+	build_ghost.cancelled.connect(_on_build_cancelled)
+
+	# 工作优先级矩阵：行=工种，列=乘员
+	work_panel = WorkPanel.new()
+	ui_root.add_child(work_panel)
+	work_panel.setup(db, crew, ui_font)
+	work_panel.position = Vector2(160.0, 500.0)
+	work_panel.priority_changed.connect(_on_priority_changed)
+
+	# 消息堆叠：左上角，抄 RimWorld Messages
+	message_log = MessageLog.new()
+	ui_root.add_child(message_log)
+	# 左下角：底栏上沿再往上，叠在信息面板之上
+	message_log.position = Vector2(24.0, 620.0)
+	message_log.setup(ui_font)
+
+	# 右键上下文菜单：最后挂，保证在最上层
+	float_menu = FloatMenu.new()
+	ui_root.add_child(float_menu)
+	float_menu.setup(ui_font)
+
+	# 左下角按钮条：仿 RimWorld，按钮自左向右排；新增页签只改 BottomBar.TABS
+	bottom_bar = BottomBar.new()
+	ui_root.add_child(bottom_bar)
+	bottom_bar.tab_pressed.connect(_on_tab_pressed)
+
+	# 管制面板（作息）
+	restrict_panel = RestrictPanel.new()
+	ui_root.add_child(restrict_panel)
+
+	# 倍速按钮 1×/3×/5×：位置交给右下状态角统一排布
+	for entry: Array in [[1.0, "1×"], [3.0, "3×"], [5.0, "5×"]]:
+		var btn := Button.new()
+		btn.text = str(entry[1])
+		btn.toggle_mode = true
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.add_theme_font_size_override("font_size", 14)
+		btn.button_pressed = float(entry[0]) == time_scale
+		btn.pressed.connect(_on_speed_pressed.bind(float(entry[0])))
+		ui_root.add_child(btn)
+		speed_buttons[float(entry[0])] = btn
+
+	# 右下状态角：时钟 / 运行天数 / 警告 / 倍速条
+	status_corner = StatusCorner.new()
+	ui_root.add_child(status_corner)
+	status_corner.setup(clock, ui_font)
+	status_corner.set_speed_buttons(speed_buttons)
+
+	# 顶部头像条：点头像同步选中
+	crew_strip = CrewStrip.new()
+	ui_root.add_child(crew_strip)
+	crew_strip.setup(db, crew, ui_font)
+	crew_strip.pawn_clicked.connect(_on_crew_pawn_clicked)
+
+	# 光标温度读数：跟随鼠标显示所在格环境
+	cursor_temp = CursorTemperature.new()
+	ui_root.add_child(cursor_temp)
+	cursor_temp.setup(ui_font)
+
+	# 小人悬浮卡：鼠标停留即出，纯显示层
+	hover_card = PawnHoverCard.new()
+	ui_root.add_child(hover_card)
+	hover_card.setup(db, ui_font)
+
+	# 人物详情大窗：最后加，保证盖在其他 UI 之上
+	bio_window = BioWindow.new()
+	ui_root.add_child(bio_window)
+	bio_window.setup(db, ui_font)
+
+	# 右下相机模式按钮：跟随飞船（船头朝上）/ 宇宙固定方向 / 位置跟随开关
+	_build_camera_buttons(ui_root)
+
+	# 提示文字接在标签栏右侧，同一水平带；页签面板从底栏上沿弹
+	if hint_label != null:
+		hint_label.position = Vector2(bottom_bar.bar_right() + 18.0,
+			bottom_bar.panel_top() + 6.0)
+		hint_label.size = Vector2(1560.0 - bottom_bar.bar_right() - 8.0, 28.0)
+		bottom_bar.set_hint("")
+	# 信息面板底边抬到底栏上沿之上
+	if info_panel != null:
+		info_panel.set_bottom_inset(get_viewport_rect().size.y - (bottom_bar.panel_top() - 8.0))
+
+	_layout_ui()
+	_apply_tab("")
+
+
+## Esc 分级（抄 RimWorld WindowStack.Notify_PressedCancel：从最上层往下关）：
+## 上下文菜单 → 建造模式（BuildGhost 自己会先吞掉）→ 页签面板 → 维度弹框 → 回标题。
+func _input(event: InputEvent) -> void:
+	# 光标位置在 _input 里跟：早于 GUI 与 _unhandled_input，不会被面板吞掉
+	if event is InputEventMouseMotion:
+		mouse_pos = (event as InputEventMouseMotion).position
+		_mouse_seen = true
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if KeyBindings.matches(event, "cancel"):
+			_cancel_layer()
+			get_viewport().set_input_as_handled()
+		elif KeyBindings.matches(event, "toggle_pipes") and pipe_view != null:
+			pipe_view.set_layer_visible(not pipe_view.visible_layer)
+			get_viewport().set_input_as_handled()
+		elif KeyBindings.matches(event, "tab_build"):
+			_apply_tab("" if active_tab == "build" else "build")
+			get_viewport().set_input_as_handled()
+		elif KeyBindings.matches(event, "tab_work"):
+			_apply_tab("" if active_tab == "work" else "work")
+			get_viewport().set_input_as_handled()
+		elif KeyBindings.matches(event, "tab_crew"):
+			_apply_tab("" if active_tab == "crew" else "crew")
+			get_viewport().set_input_as_handled()
+		elif KeyBindings.matches(event, "speak"):
+			_speak_selected()
+			get_viewport().set_input_as_handled()
+		elif KeyBindings.matches(event, "toggle_verbose"):
+			_toggle_verbose()
+			get_viewport().set_input_as_handled()
+		elif (event as InputEventKey).keycode == KEY_TAB:
+			_toggle_bio_window()
+			get_viewport().set_input_as_handled()
+
+
+## Tab：打开/关闭选中单位的详情大窗
+func _toggle_bio_window() -> void:
+	if bio_window == null:
+		return
+	if bio_window.visible:
+		bio_window.close_window()
+		return
+	var pawns: Array = select_view.get("selected_pawns") if select_view != null else []
+	if pawns.is_empty():
+		if message_log != null:
+			message_log.push("先选一个乘员，再按 Tab 看详情", MessageLog.KIND_FAIL)
+		return
+	bio_window.open(pawns[0])
+
+
+## F10：切换详细日志。开启时立刻补一次全量转储，关闭时收尾日志文件。
+func _toggle_verbose() -> void:
+	var on := not GameSettings.verbose_log
+	GameSettings.set_verbose(on)
+	if on:
+		var path := DebugLog.open_run("game")
+		DebugLog.info("log", "详细日志已开启%s" % ("" if path.is_empty() else "，写入 " + path))
+		_dump_layout()
+	else:
+		DebugLog.info("log", "详细日志已关闭")
+		DebugLog.close_run()
+	if message_log != null:
+		message_log.push("详细日志 %s（F10）" % ("开" if on else "关"), MessageLog.KIND_INFO)
+
+
+func _cancel_layer() -> void:
+	if float_menu != null and float_menu.is_open():
+		float_menu.close()
+		return
+	if info_panel != null and info_panel.close_dimension():
+		return
+	if active_tab != "":
+		_apply_tab("")
+		return
+	_return_to_title()
+
+
+## 30Hz 固定步长：乘员走格 + 建造任务推进。
+func _process(delta: float) -> void:
+	if nav == null:
+		return
+	# 船体物理：整艘船是独立刚体，视图只是它的映射（相机跟随在 CameraRig 里）
+	ship_body.integrate(delta * time_scale)
+	_sync_ship_view()
+	# 标签随船与相机旋转，每帧重绘（文字在 _draw 里自己抵消相机旋转）
+	if structure_labels != null:
+		structure_labels.refresh()
+	_step_accum += delta * time_scale
+	while _step_accum >= STEP_SECONDS:
+		_step_accum -= STEP_SECONDS
+		clock.advance(1)
+		_step_pawns()
+		_step_builds()
+	_refresh_clock()
+	_resource_accum += delta
+	if _resource_accum >= 0.5 and resource_column != null:
+		_resource_accum = 0.0
+		resource_column.refresh()
+	# 光标温度：跟随鼠标刷新（每帧只做一次格换算）
+	if cursor_temp != null:
+		cursor_temp.set_text(temperature_at_screen(mouse_pos) if _mouse_seen else "", mouse_pos)
+	_update_hover_card()
+	_check_autorun()
+
+
+## 鼠标落在某个小人 22px 内就出悬浮卡；每帧只算一次屏幕坐标，不额外开节点
+func _update_hover_card() -> void:
+	if hover_card == null or ship_view == null or not _mouse_seen:
+		return
+	var xform := get_viewport().get_canvas_transform()
+	var best: Pawn = null
+	var best_pos := Vector2.ZERO
+	var best_dist := 22.0
+	for key in pawn_views.keys():
+		var view: PawnViewLayers = pawn_views[key]
+		if view == null:
+			continue
+		var screen: Vector2 = xform * ship_view.to_global(view.position)
+		var d := screen.distance_to(mouse_pos)
+		if d < best_dist:
+			best_dist = d
+			best = key
+			best_pos = screen
+	if best != null:
+		hover_card.bind(best, best_pos)
+	else:
+		hover_card.hide_card()
+
+
+## 右下相机模式按钮：两种朝向模式互斥 + 位置跟随开关
+func _build_camera_buttons(ui_root: Node) -> void:
+	var labels: Array = [["align_ship", "跟随飞船"], ["align_space", "宇宙固定"], ["follow_pos", "位置跟随"]]
+	var x := 1334.0
+	for entry: Array in labels:
+		var btn := Button.new()
+		btn.text = str(entry[1])
+		btn.toggle_mode = true
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.add_theme_font_size_override("font_size", 13)
+		btn.position = Vector2(x, 618.0)
+		btn.size = Vector2(74.0, 26.0)
+		var id := str(entry[0])
+		btn.button_pressed = (id == "align_ship" and camera != null and camera.align_rotation) \
+			or (id == "align_space" and camera != null and not camera.align_rotation) \
+			or (id == "follow_pos" and camera != null and camera.follow_position)
+		btn.pressed.connect(_on_camera_mode_pressed.bind(id))
+		ui_root.add_child(btn)
+		camera_mode_buttons[id] = btn
+		x += 78.0
+
+
+func _on_camera_mode_pressed(id: String) -> void:
+	if camera == null:
+		return
+	match id:
+		"align_ship":
+			camera.set_align_rotation(true)
+		"align_space":
+			camera.set_align_rotation(false)
+		"follow_pos":
+			camera.set_follow_position(not camera.follow_position)
+	# 同步按钮状态（朝向两枚互斥）
+	var align := camera.align_rotation
+	(camera_mode_buttons["align_ship"] as Button).button_pressed = align
+	(camera_mode_buttons["align_space"] as Button).button_pressed = not align
+	(camera_mode_buttons["follow_pos"] as Button).button_pressed = camera.follow_position
+
+
+## 船体刚体 → 视图映射：位置 / 朝向 / 管线层一起跟，任何子视图都不用自己算
+func _sync_ship_view() -> void:
+	if ship_view == null:
+		return
+	ship_view.position = ship_body.position
+	ship_view.rotation = ship_body.rotation
+	if pipe_view != null:
+		pipe_view.position = ship_view.position
+		pipe_view.rotation = ship_view.rotation
+		pipe_view.scale = ship_view.scale
+
+
+## 倍速切换：视图插值步长同步改，保持「视觉滞后 1 tick」不随倍速放大
+func _on_speed_pressed(scale: float) -> void:
+	time_scale = scale
+	for key in speed_buttons.keys():
+		(speed_buttons[key] as Button).button_pressed = is_equal_approx(float(key), scale)
+	for view in pawn_views.values():
+		(view as PawnViewLayers).tick_interval = STEP_SECONDS / time_scale
+	if message_log != null:
+		message_log.push("时间倍速 %d×" % int(scale), MessageLog.KIND_INFO)
+
+
+## 自运行观察：跑到第 N 天结束，落行为日志、打汇总、退出
+func _check_autorun() -> void:
+	if _autorun_days <= 0 or _autorun_done:
+		return
+	if clock.tick < _autorun_days * WorldClock.TICKS_PER_DAY:
+		return
+	_autorun_done = true
+	var path := behavior_log.flush("自运行 %d 游戏天（5 倍速，--autorun-days=%d）" % [
+		_autorun_days, _autorun_days], clock.tick)
+	print("[Autorun] 到达第 %d 天，行为日志：%s" % [_autorun_days, path])
+	print(_autorun_summary())
+	get_tree().quit()
+
+
+## 行为日志的分类键：闲置种类 > 设施动词（sleep/operate/use）> 赶路 / 建造 > 通用状态
+func _behavior_key(pawn: Pawn) -> String:
+	if pawn.idle_kind != IdleBehavior.KIND_NONE:
+		return pawn.idle_kind
+	if pawn.use_active:
+		return pawn.behavior_state
+	if not pawn.path.is_empty() or pawn.behavior_state == "move":
+		return "move"
+	if pawn.current_task.begins_with("build:"):
+		return "build"
+	return pawn.behavior_state if not pawn.behavior_state.is_empty() else "idle"
+
+
+## 自运行 stdout 汇总（按占比从高到低）
+func _autorun_summary() -> String:
+	var lines := PackedStringArray()
+	for pawn_label in behavior_log.entries.keys():
+		var per: Dictionary = behavior_log.entries[pawn_label]
+		var total := 0
+		for key in per.keys():
+			total += int(per[key])
+		var keys := per.keys()
+		keys.sort_custom(func(a: String, b: String) -> bool:
+			return int(per[a]) > int(per[b]))
+		var parts := PackedStringArray()
+		for key in keys:
+			parts.append("%s %.1f%%（%.0f 现实秒）" % [
+				str(BehaviorLog.KEY_LABELS.get(str(key), str(key))),
+				100.0 * float(per[key]) / maxf(1.0, float(total)),
+				float(per[key]) / 30.0])
+		lines.append("%s：共 %d ticks｜%s" % [pawn_label, total, " ".join(parts)])
+	return "\n".join(lines)
+
+
+## 时钟只在游戏分钟变化时刷一次文本（1 游戏分钟 ≈ 0.69 现实秒）
+func _refresh_clock() -> void:
+	var text := "%s\n%s" % [clock.label_clock(), clock.label_run()]
+	if text != _clock_text:
+		_clock_text = text
+		# 右上只留简短日期（右下状态角显示完整时刻与运行天数）
+		if clock_label != null:
+			clock_label.text = "本舰日志 · %s" % clock.label_run()
+		if status_corner != null:
+			status_corner.refresh()
+			status_corner.set_warnings(_collect_warnings())
+
+
+## 屏幕坐标 → 船体格坐标（先反相机到世界，再用船的全局变换反到船局部，支持旋转）
+func cell_at_screen(screen_pos: Vector2) -> Vector2i:
+	var world := get_viewport().get_canvas_transform().affine_inverse() * screen_pos
+	var local := ship_view.to_local(world) if ship_view != null else world
+	return Vector2i(floori(local.x / FrameGrid.CELL_SIZE),
+		floori(local.y / FrameGrid.CELL_SIZE))
+
+
+## 鼠标位置的温度读数文本（供 CursorTemperature 显示）
+func temperature_at_screen(screen_pos: Vector2) -> String:
+	return temperature.label_at(cell_at_screen(screen_pos))
+
+
+## 右下状态角的警告摘要：取需求低于阈值的乘员，一行一条（对应图1 右下的文字块）
+func _collect_warnings() -> PackedStringArray:
+	var out := PackedStringArray()
+	for subject in crew:
+		var pawn := subject as Pawn
+		if pawn == null:
+			continue
+		var label := pawn.label()
+		for key in ["Hunger", "Rest", "Oxygen"]:
+			if not pawn.needs.has(key):
+				continue
+			var need = pawn.needs[key]
+			var cur := float(need.get("value", 0.0)) if need is Dictionary else 0.0
+			if cur <= 0.2:
+				var hint := str({"Hunger": "食物不足", "Rest": "睡眠不足",
+					"Oxygen": "氧气不足"}.get(key, key))
+				out.append("%s · %s" % [label, hint])
+	return out
+
+
+func _step_pawns() -> void:
+	var hour_now := clock.hour_float()
+	# 床位占用表：每个 tick 重算（正在用床 / 正在去床的路上都算占）
+	var occupied := {}
+	for subject in crew:
+		var pawn := subject as Pawn
+		if pawn != null and pawn.use_def == "Bed" and pawn.use_cell.x >= 0:
+			occupied[pawn.use_cell] = true
+	for subject in crew:
+		var pawn := subject as Pawn
+		if pawn == null:
+			continue
+		_tick_needs_and_hediffs(pawn)
+		if _log_enabled:
+			behavior_log.record(pawn.label(), _behavior_key(pawn))
+		# 速度倍率只属于散步：被打断后立刻恢复常速，避免半步残影
+		if pawn.idle_kind != IdleBehavior.KIND_WANDER and not is_equal_approx(pawn.speed_scale, 1.0):
+			pawn.speed_scale = 1.0
+		# 使用中：恢复需求、推进进度，不参与走路
+		if pawn.use_active:
+			_tick_pawn_use(pawn)
+			continue
+		if not pawn.path.is_empty():
+			# 小憩 / 发呆被打断（玩家下令或去回需求）：先把闲置状态收掉
+			if pawn.idle_kind == IdleBehavior.KIND_NAP or pawn.idle_kind == IdleBehavior.KIND_LOITER:
+				IdleBehavior.stop(pawn)
+			# 连续位移：一格 = 一米，按 moveSpeed 米/秒推进，一帧可能走不满一格
+			Locomotion.step(pawn, STEP_SECONDS, db)
+			# 散步不覆盖状态名，面板要能看出「是在遛弯」而不是赶路
+			if pawn.idle_kind == IdleBehavior.KIND_NONE:
+				pawn.behavior_state = "move"
+			continue
+		# 路径走完
+		if pawn.current_task == "use":
+			_begin_pawn_use(pawn)
+			continue
+		if pawn.behavior_state == "move":
+			pawn.behavior_state = "work" if pawn.current_task.begins_with("interact:") else "idle"
+			if pawn.behavior_state == "idle":
+				pawn.current_task = ""
+		# 排队工作：先给上一项收尾，再从队列取下一项派下去（玩家指令优先于自维持）
+		_tick_queued_work(pawn)
+		# 空闲就自己看看缺什么，缺就去找设施（玩家调令优先，此时 current_task 不空）
+		if pawn.current_task.is_empty() and pawn.use_def.is_empty():
+			_try_self_serve(pawn, occupied)
+				# 需求赢过闲置：小憩 / 散步被打断
+			if not pawn.use_def.is_empty() and pawn.idle_kind != IdleBehavior.KIND_NONE:
+				IdleBehavior.stop(pawn)
+		# 作息：芯片乘员到入睡点自动去床睡，到起床点唤醒（玩家指令优先，不抢 current_task）
+		_apply_schedule(pawn, hour_now, occupied)
+		# 需求都满足、也没指令：小憩 / 散步 / 发呆，别当木桩
+		if pawn.current_task.is_empty() and pawn.use_def.is_empty() and pawn.use_active == false:
+			IdleBehavior.tick(pawn, STEP_SECONDS, grid, nav, db, _rng)
+
+
+## 排队工作推进：每项完成后收尾，空闲时从 work_queue 取下一项并派下去。
+## 取到 running 条目后写入 _queued_running；被别的指令覆盖则提前 finish。
+func _tick_queued_work(pawn: Pawn) -> void:
+	if work_queue == null:
+		return
+	var rid := int(_queued_running.get(pawn, 0))
+	if rid > 0:
+		var entry := work_queue.find(rid)
+		if entry.is_empty():
+			_queued_running.erase(pawn)
+			return
+		var kind := str(entry["kind"])
+		var matches := false
+		match kind:
+			"use":
+				matches = pawn.current_task == "use" or not pawn.use_def.is_empty()
+			"interact":
+				matches = pawn.current_task.begins_with("interact:")
+			"move":
+				matches = pawn.current_task == "move"
+		if not matches:
+			# 被右键直接下令 / 建造派工抢走：排队项按完成收尾，不残留 running
+			work_queue.finish(rid)
+			_queued_running.erase(pawn)
+			return
+		if pawn.path.is_empty() and not pawn.use_active and pawn.use_def.is_empty():
+			# 已到达（interact/move）或已用完（use）：收尾并清空遗留任务串
+			work_queue.finish(rid)
+			_queued_running.erase(pawn)
+			if pawn.current_task.begins_with("interact:") or pawn.current_task == "move" \
+					or pawn.current_task == "use":
+				pawn.current_task = ""
+				pawn.behavior_state = "idle"
+		return
+
+	# 空闲：取下一项排队工作，玩家指令优先于自维持与闲置
+	if not pawn.path.is_empty() or pawn.use_active or not pawn.use_def.is_empty():
+		return
+	if not pawn.current_task.is_empty():
+		return
+	var next_entry := work_queue.next(pawn)
+	if next_entry.is_empty():
+		return
+	var dispatched := false
+	match str(next_entry["kind"]):
+		"use":
+			dispatched = NeedSeeker.assign(pawn, grid, nav, db,
+				str(next_entry["payload"]), next_entry["cell"])
+		"interact":
+			var spot := NeedSeeker.nearest_adjacent(grid, pawn.cell, next_entry["cell"])
+			if spot.x >= 0:
+				pawn.path = nav.get_path(pawn.cell, spot)
+				pawn.current_task = "interact:" + str(next_entry["payload"])
+				pawn.behavior_state = "move"
+				dispatched = true
+	if dispatched:
+		_queued_running[pawn] = int(next_entry["id"])
+	else:
+		# 目标失效：直接收尾，避免队列卡死
+		work_queue.finish(int(next_entry["id"]))
+
+
+# ---------- 设施使用（回需求） ----------
+
+## 到站，开始使用。设施不可用时直接放弃。
+func _begin_pawn_use(pawn: Pawn) -> void:
+	var def := db.get_def(pawn.use_def)
+	if def == null or float(def.get_field("useFor", 0.0)) <= 0.0:
+		NeedSeeker.release(pawn)
+		return
+	pawn.use_active = true
+	pawn.use_elapsed = 0.0
+	pawn.behavior_state = str(def.get_field("useVerb", "use"))
+
+
+func _tick_pawn_use(pawn: Pawn) -> void:
+	if NeedSeeker.tick_use(pawn, db, STEP_SECONDS):
+		return
+	var was_sleep := pawn.behavior_state == "sleep"
+	NeedSeeker.release(pawn)
+	if was_sleep:
+		_say(pawn, "idle")
+
+
+## 无人调令且空闲时，按最缺的需求自己找设施。
+func _try_self_serve(pawn: Pawn, occupied: Dictionary = {}) -> void:
+	var need := NeedSeeker.worst_need(pawn, db)
+	if need.is_empty():
+		return
+	var target := NeedSeeker.find_facility(pawn, grid, db, need, occupied)
+	if target.is_empty():
+		return
+	NeedSeeker.assign(pawn, grid, nav, db, str(target["def_name"]), target["cell"])
+
+
+# ---------- 作息（管制） ----------
+
+## 判断当前是否在该乘员的入睡窗口内（支持跨午夜：22 → 6）
+func _in_sleep_window(pawn: Pawn, hour: float) -> bool:
+	var start := pawn.sleep_hour
+	var end := pawn.wake_hour
+	if start == end:
+		return false
+	var h := int(hour)
+	if start < end:
+		return h >= start and h < end
+	return h >= start or h < end
+
+
+## 作息执行：窗口内且休息没到满足线 → 找空床睡下；窗口结束 → 唤醒。
+func _apply_schedule(pawn: Pawn, hour: float, occupied: Dictionary) -> void:
+	if not pawn.has_chip:
+		return
+	if _in_sleep_window(pawn, hour):
+		if pawn.use_active or not pawn.use_def.is_empty() or not pawn.current_task.is_empty():
+			return  # 正在睡觉 / 玩家已下令 / 正在赶别的活，不抢
+		var rest: Dictionary = pawn.needs.get("Rest", {})
+		var rest_def := db.get_def("Rest")
+		var full := float(rest_def.get_field("satisfiedAt", 0.9)) if rest_def != null else 0.9
+		if float(rest.get("value", 1.0)) >= full:
+			return  # 睡够了：剩下的窗口时间留给闲置行为
+		var bed := NeedSeeker.find_facility(pawn, grid, db, "Rest", occupied)
+		if bed.is_empty():
+			return  # 没空床：先干瞪眼
+		if pawn.idle_kind != IdleBehavior.KIND_NONE:
+			IdleBehavior.stop(pawn)
+		if NeedSeeker.assign(pawn, grid, nav, db, str(bed["def_name"]), bed["cell"]):
+			pawn.scheduled_sleep = true
+			occupied[bed["cell"]] = true
+	elif pawn.scheduled_sleep:
+		# 到起床点：放人，顺手没收还没走完的床路径
+		NeedSeeker.release(pawn)
+		pawn.path.clear()
+		pawn.scheduled_sleep = false
+
+
+# ---------- 建造队列 ----------
+
+func _step_builds() -> void:
+	if build_queue == null or build_queue.jobs.is_empty():
+		return
+	if not build_queue.paused:
+		# 优先级升序派工：高优先级先挑人；同优先级保持入队顺序（Array.sort_custom 稳定）
+		var ordered := build_queue.jobs.duplicate()
+		ordered.sort_custom(func(a, b): return int(a.get("priority", 3)) < int(b.get("priority", 3)))
+		for job in ordered:
+			_advance_job(job)
+	if ship_view != null and not build_queue.paused:
+		ship_view.queue_redraw()
+	if build_queue_panel != null:
+		build_queue_panel.refresh(build_queue.jobs, db, build_queue.paused)
+
+
+func _advance_job(job: Dictionary) -> void:
+	var builder := job["assigned"] as Pawn
+	if builder == null:
+		builder = _pick_builder(job)
+		if builder == null:
+			job["state"] = BuildQueue.STATE_WAITING
+			return
+		_assign_job_to_builder(job, builder)
+		return
+
+	# 被人手动下令抢走了：释放这名乘员，任务回待派工
+	if not builder.current_task.begins_with("build:"):
+		job["assigned"] = null
+		job["forced"] = false
+		job["state"] = BuildQueue.STATE_WAITING
+		return
+
+	if builder.cell != job["spot"]:
+		if builder.path.is_empty():
+			# 路走完了却不在施工点：重算一次，避免原地卡死
+			var spot := build_queue.work_spot(job, builder.cell, grid)
+			if spot.x >= 0:
+				job["spot"] = spot
+				builder.path = nav.get_path(builder.cell, spot)
+				job["state"] = BuildQueue.STATE_MOVING
+		return
+
+	job["state"] = BuildQueue.STATE_WORKING
+	builder.behavior_state = "work"
+	var build_stat := StatBlock.value(builder, builder.get_raw_ability("Construction"), db)
+	var rate := BUILD_RATE * maxf(1.0, build_stat)
+	job["work_done"] = float(job["work_done"]) + rate * STEP_SECONDS
+	if float(job["work_done"]) >= float(job["work_total"]):
+		_complete_job(job)
+
+
+## 派工：先看「建造」工种优先级（0 关，1 最高…4 最低），同级再比距离。
+## 抄 RimWorld 的取活顺序：WorkGiver 按优先级展开，逐个 ShouldSkip。
+func _pick_builder(job: Dictionary) -> Pawn:
+	var best: Pawn = null
+	var best_key := 1 << 30
+	for subject in crew:
+		var pawn := subject as Pawn
+		if pawn == null:
+			continue
+		if not build_queue.job_of(pawn).is_empty():
+			continue
+		var priority := pawn.work_priority("WorkConstruct")
+		if priority == WorkSettings.OFF:
+			continue
+		var origin: Vector2i = job["origin"]
+		var dist := absi(pawn.cell.x - origin.x) + absi(pawn.cell.y - origin.y)
+		var key := priority * 1000 + mini(dist, 999)
+		if key < best_key:
+			best_key = key
+			best = pawn
+	return best
+
+
+## 把 job 派给指定乘员：写施工点、路径、任务串；自动派工与手动指派共用同一入口。
+func _assign_job_to_builder(job: Dictionary, builder: Pawn) -> void:
+	var spot := build_queue.work_spot(job, builder.cell, grid)
+	if spot.x < 0:
+		job["state"] = BuildQueue.STATE_WAITING
+		return
+	job["assigned"] = builder
+	job["spot"] = spot
+	builder.path = nav.get_path(builder.cell, spot)
+	builder.current_task = "build:%d" % int(job["id"])
+	builder.behavior_state = "move"
+	job["state"] = BuildQueue.STATE_MOVING
+
+
+func _on_queue_pause_toggled(paused: bool) -> void:
+	if build_queue == null:
+		return
+	build_queue.set_paused(paused)
+	if build_queue_panel != null:
+		build_queue_panel.refresh(build_queue.jobs, db, build_queue.paused)
+	if message_log != null:
+		message_log.push("建造队列已%s" % ("暂停" if paused else "继续"), MessageLog.KIND_INFO)
+
+
+func _on_queue_priority_changed(job_id: int, value: int) -> void:
+	if build_queue == null:
+		return
+	build_queue.set_priority(job_id, value)
+	if build_queue_panel != null:
+		build_queue_panel.refresh(build_queue.jobs, db, build_queue.paused)
+
+
+## 手动指派：把当前选中的乘员锁到该任务；已在别的建造任务上的乘员跳过。
+func _on_queue_assign_requested(job_id: int) -> void:
+	if build_queue == null or select_view == null:
+		return
+	var job := build_queue.find(job_id)
+	if job.is_empty():
+		return
+	for subject in select_view.selected_pawns:
+		var pawn := subject as Pawn
+		if pawn == null:
+			continue
+		if not build_queue.job_of(pawn).is_empty():
+			continue
+		build_queue.force_assign(job_id, pawn)
+		_assign_job_to_builder(job, pawn)
+		break
+	if build_queue_panel != null:
+		build_queue_panel.refresh(build_queue.jobs, db, build_queue.paused)
+
+
+func _complete_job(job: Dictionary) -> void:
+	var def_name := str(job["def_name"])
+	var origin: Vector2i = job["origin"]
+	var build_def := db.get_def(def_name)
+	var layer := str(build_def.get_field("layer", "structure")) if build_def != null else "structure"
+	if not grid.can_place_build(origin, def_name, int(job["rotation"]), layer):
+		# 施工期间地形变了（被毁 / 被占）：任务作废
+		_refund_build(def_name, origin)
+		if message_log != null:
+			message_log.push("建造作废 %s（%d,%d）：位置已不可用，材料已退回" % [
+				Loc.def_label(def_name, db), origin.x, origin.y], MessageLog.KIND_FAIL)
+		print("[Build] 取消 %s (%d,%d)：位置已不可用" % [def_name, origin.x, origin.y])
+		_release_builder(job)
+		build_queue.remove(int(job["id"]))
+		return
+	grid.place_build(origin, def_name, int(job["rotation"]), layer)
+	_say(job["assigned"] as Pawn, "done")
+	_release_builder(job)
+	build_queue.remove(int(job["id"]))
+	_on_world_changed()
+	if message_log != null:
+		message_log.push("完工 %s（%d,%d）" % [
+			Loc.def_label(def_name, db), origin.x, origin.y], MessageLog.KIND_GOOD)
+	print("[Build] 完工 %s (%d,%d)" % [def_name, origin.x, origin.y])
+
+
+## 玩家取消队列任务：退材料、放人、出队。
+func _cancel_job(job_id: int) -> void:
+	var job := build_queue.find(job_id)
+	if job.is_empty():
+		return
+	_refund_build(str(job["def_name"]), job["origin"])
+	_release_builder(job)
+	build_queue.remove(job_id)
+	if build_queue_panel != null:
+		build_queue_panel.refresh(build_queue.jobs, db, build_queue.paused)
+	if message_log != null:
+		message_log.push("已取消 %s，材料退回" % Loc.def_label(str(job["def_name"]), db),
+			MessageLog.KIND_INFO)
+
+
+## 按 buildCost 全额退回（建造从未开始，材料原样还回）。
+func _refund_build(def_name: String, origin: Vector2i) -> void:
+	var def := db.get_def(def_name)
+	if def == null:
+		return
+	var cost: Dictionary = def.get_field("buildCost", {})
+	for key in cost.keys():
+		grid.add_item(origin, str(key), float(cost[key]))
+
+
+## 造价文案，用于消息：「（材料×6）」；无造价返回空串。
+func _cost_text(cost: Dictionary) -> String:
+	if cost.is_empty():
+		return ""
+	var parts := PackedStringArray()
+	for key in cost.keys():
+		parts.append("%s×%.0f" % [str(COST_LABELS.get(str(key), str(key))), float(cost[key])])
+	return "　" + "、".join(parts)
+
+
+func _release_builder(job: Dictionary) -> void:
+	var builder := job["assigned"] as Pawn
+	if builder == null:
+		return
+	if builder.current_task.begins_with("build:"):
+		builder.current_task = ""
+		builder.behavior_state = "idle"
+	job["assigned"] = null
+
+
+## 世界数据变了：重绘船体、刷新标签、重建寻路、重算舱室。
+func _on_world_changed() -> void:
+	if ship_view != null:
+		ship_view.queue_redraw()
+	if structure_labels != null:
+		structure_labels.refresh()
+	nav.build(grid.size, grid.walkable_map())
+	rooms.recompute()
+
+
+func _on_build_requested(def_name: String, cell: Vector2i, rotation: int) -> void:
+	var build_def := db.get_def(def_name)
+	var layer := str(build_def.get_field("layer", "structure")) if build_def != null else "structure"
+	if not grid.can_place_build(cell, def_name, rotation, layer):
+		return
+	var shape := grid.shape_of(def_name, rotation)
+	var def := db.get_def(def_name)
+	var work := 10.0
+	if def != null:
+		work = float(def.get_field("workAmount", 10.0))
+	# 材料：不足直接拒单，不能先排队后补
+	var cost: Dictionary = def.get_field("buildCost", {}) if def != null else {}
+	var missing := PackedStringArray()
+	for key in cost.keys():
+		var need := float(cost[key])
+		var have := grid.total_items(str(key))
+		if have + 0.001 < need:
+			missing.append("%s 缺 %.0f" % [str(COST_LABELS.get(str(key), str(key))), need - have])
+	if not missing.is_empty():
+		if message_log != null:
+			message_log.push("材料不足，无法建造 %s：%s" % [
+				Loc.def_label(def_name, db), "、".join(missing)], MessageLog.KIND_FAIL)
+		return
+	for key in cost.keys():
+		grid.take_items(str(key), float(cost[key]))
+	build_queue.enqueue(def_name, cell, rotation, shape.absolute_cells(cell), work)
+	if build_queue_panel != null:
+		build_queue_panel.refresh(build_queue.jobs, db, build_queue.paused)
+	if message_log != null:
+		message_log.push("已入队 %s（%d,%d）　工作量 %.0f%s" % [
+			Loc.def_label(def_name, db), cell.x, cell.y, work, _cost_text(cost)], MessageLog.KIND_INFO)
+		if _available_builders() == 0:
+			message_log.push("没有乘员启用「建造」工作，任务会一直等待", MessageLog.KIND_WARN)
+	print("[Build] 入队 %s (%d,%d) 形状 %s 工作量 %.0f" % [
+		def_name, cell.x, cell.y, str(shape.size), work])
+
+
+# ---------- 页签与面板 ----------
+
+## 所有从底栏上方弹出的面板统一贴到底栏上沿（RimWorld MainTab 布局）
+func _layout_ui() -> void:
+	if bottom_bar == null:
+		return
+	var top := bottom_bar.panel_top()
+	# 建筑面板：Architect 自带「左侧分类网格 + 底栏上方卡条」，只注入底栏上沿
+	if build_panel != null:
+		build_panel.bar_top = top
+		build_panel.relayout()
+	if work_panel != null:
+		# 贴底栏上沿；x 让开左侧信息面板（380 宽 + 24 边距）
+		work_panel.position = Vector2(420.0, top - work_panel.size.y)
+	# 管制面板内部自绘，用锚点让它自己贴底栏上沿
+	if restrict_panel != null:
+		restrict_panel.bottom_anchor = top
+	if status_corner != null:
+		status_corner.set_speed_buttons(speed_buttons)
+
+
+## 点头像条：把该乘员设为唯一选中，并同步选择器与信息面板
+func _on_crew_pawn_clicked(pawn: Pawn) -> void:
+	if select_view == null or pawn == null:
+		return
+	select_view.select_pawn(pawn)
+	if crew_strip != null:
+		crew_strip.set_selected(select_view.selected_pawns)
+
+
+## 底边栏页签：互斥选中。
+func _on_tab_pressed(tab: String) -> void:
+	_apply_tab("" if active_tab == tab else tab)
+
+
+func _apply_tab(tab: String) -> void:
+	active_tab = tab
+	if bottom_bar != null:
+		bottom_bar.set_active(tab)
+	if build_panel != null:
+		if tab == "build":
+			build_panel.open()
+		else:
+			build_panel.close()
+	if work_panel != null:
+		if tab == "work":
+			work_panel.open()
+		else:
+			work_panel.close()
+	if restrict_panel != null:
+		if bottom_bar != null:
+			restrict_panel.bottom_anchor = bottom_bar.panel_top()
+		if tab == "restrict":
+			restrict_panel.open(crew, db)
+		else:
+			restrict_panel.close()
+	if build_ghost != null and tab != "build":
+		build_ghost.stop()
+	if select_view != null:
+		select_view.enabled = build_ghost == null or not build_ghost.active
+	if bottom_bar != null:
+		bottom_bar.set_hint(TAB_HINTS.get(tab,
+			"左键点选 / Shift 加选　右键下令　滚轮缩放　中键拖平移　P 管线层"))
+	# 面板尺寸在 open() 内可能重算，显示后再贴一次底栏上沿
+	_layout_ui()
+
+
+## 面板选中设施 → 进入建造模式；再次点同一项 = 取消。
+func _on_build_item_picked(def_name: String) -> void:
+	if build_ghost == null:
+		return
+	build_ghost.select_def(def_name)
+	if select_view != null:
+		select_view.enabled = def_name.is_empty()
+	if hint_label != null:
+		if def_name.is_empty():
+			hint_label.text = str(TAB_HINTS["build"])
+		else:
+			var size := grid.structure_size_of(def_name)
+			hint_label.text = "放置 %s（%d×%d）　Q/E 旋转　左键入队列　右键取消" % [
+				Loc.def_label(def_name, db), size.x, size.y]
+
+
+func _on_build_cancelled() -> void:
+	if build_panel != null:
+		build_panel.clear_pick()
+	if select_view != null:
+		select_view.enabled = true
+	if hint_label != null:
+		hint_label.text = str(TAB_HINTS["build"])
+
+
+func _on_selection_changed(pawns: Array, focus: Dictionary) -> void:
+	if info_panel != null:
+		info_panel.refresh(pawns, focus)
+	if crew_strip != null:
+		crew_strip.set_selected(pawns)
+
+
+# ---------- 需求与状态效果 ----------
+
+## 需求按 Def 的 decayRate × NEED_DECAY_SCALE 衰减（秒语义），衰减后同步 hediff。
+## 速率修正：睡觉时其他需求减半；闲置（含散步 / 小憩 / 发呆）时 Rest 减半。
+## 氧气特殊：所在房间有管道供氧则不降反缓慢回升；没有就照常衰减（窒息风险）。
+func _tick_needs_and_hediffs(pawn: Pawn) -> void:
+	var sleeping := pawn.use_active and pawn.behavior_state == "sleep"
+	var loitering := not pawn.use_active and pawn.use_def.is_empty() \
+		and pawn.behavior_state in ["idle", "wander", "nap", "loiter"]
+	var supplied := _room_supplied(pawn.cell)
+	for need_name in pawn.needs.keys():
+		var state: Dictionary = pawn.needs[need_name]
+		var value := float(state.get("value", 0.0))
+		if need_name == "Oxygen":
+			if supplied:
+				state["value"] = minf(1.0, value + OXYGEN_RESUPPLY_RATE * STEP_SECONDS)
+				continue
+		if value <= 0.0:
+			continue
+		var mult := 0.5 if sleeping else 1.0
+		if need_name == "Rest" and loitering:
+			mult = 0.5
+		var decay := float(state.get("decay_rate", 0.0)) * STEP_SECONDS * NEED_DECAY_SCALE * mult
+		state["value"] = clampf(value - decay, 0.0, 1.0)
+	var changes := pawn.sync_hediffs(db)
+	for entry in changes:
+		if str(entry).begins_with("add:"):
+			var caused := str(entry).substr(4)
+			_say(pawn, str(HEDIFF_SPEECH.get(caused, "")))
+	if message_log == null:
+		return
+	var pawn_label := pawn.label()
+	for entry in changes:
+		var hediff_name := str(entry).substr(str(entry).find(":") + 1)
+		var label := Loc.def_label(hediff_name, db)
+		if str(entry).begins_with("add:"):
+			message_log.push("%s · %s" % [pawn_label, label], MessageLog.KIND_WARN)
+		else:
+			message_log.push("%s · %s 已恢复" % [pawn_label, label], MessageLog.KIND_GOOD)
+
+
+func _available_builders() -> int:
+	var total := 0
+	for subject in crew:
+		var pawn := subject as Pawn
+		if pawn != null and pawn.work_priority("WorkConstruct") != WorkSettings.OFF:
+			total += 1
+	return total
+
+
+# ---------- 语音 ----------
+
+## 让某个乘员说一句：合成归 Voice，气泡归 SpeechLayer，气泡时长由语音长度决定。
+func _say(pawn: Pawn, category: String) -> void:
+	if pawn == null or category.is_empty() or not GameSettings.voice_enabled:
+		return
+	var text := Speech.pick(db, pawn, category)
+	if text.is_empty():
+		return
+	var view := pawn_views.get(pawn) as Node2D
+	var anchor := Vector2.ZERO
+	if view != null:
+		anchor = view.global_position + Vector2(FrameGrid.CELL_SIZE * 0.5, 0.0)
+	var opts := pawn.voice_opts()
+	opts["speaker"] = "%s#%d" % [pawn.def_name, pawn.get_instance_id()]
+	opts["position"] = anchor
+	var length := Voice.say(text, opts)
+	if speech_layer != null:
+		speech_layer.say(view, text, length, _pawn_accent(pawn))
+
+
+## T：让选中的第一个乘员打招呼。
+func _speak_selected() -> void:
+	if select_view == null or select_view.selected_pawns.is_empty():
+		return
+	_say(select_view.selected_pawns[0] as Pawn, "greet")
+
+
+func _pawn_accent(pawn: Pawn) -> Color:
+	return Color(0.45, 0.75, 1.0) if pawn.has_chip else Color(1.0, 0.62, 0.25)
+
+
+func _on_settings_changed() -> void:
+	Voice.set_enabled(GameSettings.voice_enabled)
+
+
+## 设置面板开关行为日志：关时立刻落盘，开时清空重记
+func notify_behavior_log(on: bool) -> void:
+	if not on and _log_enabled and not behavior_log.entries.is_empty():
+		var path := behavior_log.flush("设置开关关闭时落盘", clock.tick)
+		if message_log != null and not path.is_empty():
+			message_log.push("行为日志已写入 " + path, MessageLog.KIND_INFO)
+	behavior_log = BehaviorLog.new()
+	_log_enabled = on
+
+
+func _on_priority_changed(pawn_index: int, work_type: String, value: int) -> void:
+	var subjects := crew
+	if pawn_index < 0 or pawn_index >= subjects.size():
+		return
+	var pawn := subjects[pawn_index] as Pawn
+	if pawn == null or message_log == null:
+		return
+	var level := "关闭" if value == WorkSettings.OFF else "优先级 %d" % value
+	message_log.push("%s · %s %s" % [
+		pawn.label(), Loc.def_label(work_type, db), level])
+
+
+# ---------- 右键上下文菜单 ----------
+
+func _on_context_requested(cell: Vector2i, kind: String, def_name: String, screen_pos: Vector2) -> void:
+	if float_menu == null or select_view == null or select_view.selected_pawns.is_empty():
+		return
+	# Shift 在右键弹菜单时判定：按下则工作项入队到当前工作之后，否则立即覆盖。
+	var queued := Input.is_key_pressed(KEY_SHIFT)
+	var prefix := "（排队）" if queued else ""
+	var options: Array[Dictionary] = []
+	if kind == "structure":
+		var def := db.get_def(def_name)
+		var use_for := float(def.get_field("useFor", 0.0)) if def != null else 0.0
+		if use_for > 0.0:
+			# 能回需求的设施：直接给「使用」，标签写明用多久、回哪几项
+			var restore: Dictionary = def.get_field("restoreNeeds", {})
+			var names := PackedStringArray()
+			for key in restore.keys():
+				names.append(Loc.def_label(str(key), db))
+			var tail := "" if names.is_empty() else "，回 " + "、".join(names)
+			options.append({
+				"label": prefix + "使用（%.0f 秒%s）" % [use_for, tail],
+				"action": func() -> void: _order_or_queue_use(cell, def_name, queued),
+			})
+		else:
+			options.append({
+				"label": prefix + "前往",
+				"action": func() -> void: _order_or_queue_interact(cell,
+					"structure:" + def_name, queued),
+			})
+		options.append({
+			"label": "拆除（返还 %d%%）" % int(DEMOLISH_REFUND * 100.0),
+			"action": func() -> void: _demolish_structure(cell),
+		})
+	else:
+		options.append({
+			"label": prefix + "前往",
+			"action": func() -> void: _order_or_queue_interact(cell, "pawn:" + def_name, queued),
+		})
+	# 取消优先事项：玩家直接指派的工作可随时取消（含排队项与建造任务）
+	options.append({
+		"label": "取消当前工作",
+		"action": func() -> void: _cancel_selected_work(),
+	})
+	float_menu.open(screen_pos, options)
+
+
+## 工作项统一入口：Shift 排队则写入 work_queue，否则立即覆盖当前任务。
+func _order_or_queue_use(cell: Vector2i, def_name: String, queued: bool) -> void:
+	if not queued:
+		select_view.order_use(cell, def_name)
+		return
+	for subject in select_view.selected_pawns:
+		var pawn := subject as Pawn
+		if pawn == null:
+			continue
+		work_queue.enqueue(pawn, "use", WorkQueue.SOURCE_PLAYER, clock.tick, cell, def_name,
+			Loc.def_label(def_name, db))
+	if message_log != null:
+		message_log.push("已排队使用 %s" % Loc.def_label(def_name, db), MessageLog.KIND_INFO)
+
+
+func _order_or_queue_interact(cell: Vector2i, label: String, queued: bool) -> void:
+	if not queued:
+		select_view.order_interact(cell, label)
+		return
+	for subject in select_view.selected_pawns:
+		var pawn := subject as Pawn
+		if pawn == null:
+			continue
+		work_queue.enqueue(pawn, "interact", WorkQueue.SOURCE_PLAYER, clock.tick, cell, label,
+			"前往 " + label)
+	if message_log != null:
+		message_log.push("已排队前往 %s" % label, MessageLog.KIND_INFO)
+
+
+## 取消选中乘员的当前工作：清 Pawn 状态 + 释放建造任务 + 取消排队项。
+func _cancel_selected_work() -> void:
+	if select_view == null or select_view.selected_pawns.is_empty():
+		return
+	for subject in select_view.selected_pawns:
+		var pawn := subject as Pawn
+		if pawn == null:
+			continue
+		if build_queue != null:
+			var job := build_queue.job_of(pawn)
+			if not job.is_empty():
+				job["assigned"] = null
+				job["forced"] = false
+				job["state"] = BuildQueue.STATE_WAITING
+		if work_queue != null:
+			work_queue.cancel_all(pawn)
+			var rid := int(_queued_running.get(pawn, 0))
+			if rid > 0:
+				work_queue.cancel(rid)
+				_queued_running.erase(pawn)
+	select_view.order_cancel()
+	if message_log != null:
+		message_log.push("已取消 %d 名乘员的当前工作" % select_view.selected_pawns.size(),
+			MessageLog.KIND_INFO)
+
+
+const COST_LABELS: Dictionary = {
+	"materials": "材料", "steel": "钢材", "components": "零件", "fuel": "燃料",
+}
+
+
+## 常驻命令卡：取消 / 拆除
+func _on_build_command(command: String) -> void:
+	match command:
+		"cancel":
+			if build_ghost != null:
+				build_ghost.stop()
+			if build_panel != null:
+				build_panel.clear_pick()
+			if select_view != null:
+				select_view.enabled = true
+			if hint_label != null:
+				hint_label.text = str(TAB_HINTS["build"])
+		"deconstruct":
+			if build_panel != null:
+				build_panel.clear_pick()
+			if select_view != null:
+				select_view.enabled = false
+			if build_ghost != null:
+				build_ghost.select_demolish()
+			if hint_label != null:
+				hint_label.text = "拆除模式：左键点建筑即拆（返还 50%），右键或 Esc 退出"
+
+
+## 拆除模式点格子：拆该格最上面一层（设施 / 门 / 墙 / 基架），按造价返还
+func _on_demolish_requested(cell: Vector2i) -> void:
+	if grid == null:
+		return
+	var origin := cell
+	if not grid.structure_name_at(cell).is_empty():
+		origin = grid.structure_origin(cell)
+	var removed := grid.remove_build_at(cell)
+	if removed.is_empty():
+		return
+	var refund := PackedStringArray()
+	var def := db.get_def(removed)
+	if def != null:
+		var cost: Dictionary = def.get_field("buildCost", {})
+		for key in cost.keys():
+			var amount := int(round(float(cost[key]) * DEMOLISH_REFUND))
+			if amount > 0:
+				grid.add_item(origin, str(key), float(amount))
+				refund.append("%s×%d" % [str(COST_LABELS.get(str(key), str(key))), amount])
+	for job in build_queue.jobs.duplicate():
+		if job["origin"] == origin:
+			build_queue.remove(int(job["id"]))
+	_on_world_changed()
+	if message_log != null:
+		message_log.push("拆除 %s，返还 %s" % [
+			Loc.def_label(removed, db),
+			"、".join(refund) if not refund.is_empty() else "无"], MessageLog.KIND_INFO)
+	print("[Build] 拆除 %s (%d,%d)" % [removed, origin.x, origin.y])
+
+
+## 拆除设施：按 buildCost × DEMOLISH_REFUND 还给所在格，同格的待建任务一并作废。
+func _demolish_structure(cell: Vector2i) -> void:
+	var def_name := grid.structure_name_at(cell)
+	if def_name.is_empty():
+		return
+	var origin := grid.structure_origin(cell)
+	var def := db.get_def(def_name)
+	var refund := PackedStringArray()
+	if def != null:
+		var cost: Dictionary = def.get_field("buildCost", {})
+		for key in cost.keys():
+			var amount := int(round(float(cost[key]) * DEMOLISH_REFUND))
+			if amount > 0:
+				grid.add_item(origin, str(key), float(amount))
+				refund.append("%s×%d" % [str(COST_LABELS.get(str(key), str(key))), amount])
+	for job in build_queue.jobs.duplicate():
+		if job["origin"] == origin:
+			build_queue.remove(int(job["id"]))
+	grid.set_structure(origin, "", true)
+	_on_world_changed()
+	if message_log != null:
+		message_log.push("拆除 %s，返还 %s" % [
+			Loc.def_label(def_name, db),
+			"、".join(refund) if not refund.is_empty() else "无"], MessageLog.KIND_INFO)
+	print("[Build] 拆除 %s (%d,%d)" % [def_name, origin.x, origin.y])
+
+
+func _return_to_title() -> void:
+	get_tree().call_deferred("change_scene_to_file", TITLE_SCENE)

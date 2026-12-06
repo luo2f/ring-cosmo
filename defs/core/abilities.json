@@ -1,0 +1,63 @@
+[
+  {
+    "def_type": "AbilityDef",
+    "defName": "Strength",
+    "label": "def.AbilityDef.Strength.label",
+    "min": 0,
+    "max": 20,
+    "affects": [
+      "carry_capacity",
+      "melee_damage",
+      "repair_speed"
+    ]
+  },
+  {
+    "def_type": "AbilityDef",
+    "defName": "Toughness",
+    "label": "def.AbilityDef.Toughness.label",
+    "min": 0,
+    "max": 20,
+    "affects": [
+      "flinch_threshold",
+      "downtime_threshold",
+      "fear_resist",
+      "peek_probability"
+    ]
+  },
+  {
+    "def_type": "AbilityDef",
+    "defName": "Crafting",
+    "label": "def.AbilityDef.Crafting.label",
+    "min": 0,
+    "max": 20,
+    "affects": [
+      "craft_speed",
+      "craft_quality",
+      "cook_quality"
+    ]
+  },
+  {
+    "def_type": "AbilityDef",
+    "defName": "Construction",
+    "label": "def.AbilityDef.Construction.label",
+    "min": 0,
+    "max": 20,
+    "affects": [
+      "build_speed",
+      "build_quality",
+      "repair_speed"
+    ]
+  },
+  {
+    "def_type": "AbilityDef",
+    "defName": "Intellect",
+    "label": "def.AbilityDef.Intellect.label",
+    "min": 0,
+    "max": 20,
+    "affects": [
+      "research_speed",
+      "suggestion_weight",
+      "task_priority"
+    ]
+  }
+]

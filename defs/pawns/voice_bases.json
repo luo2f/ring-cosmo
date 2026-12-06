@@ -1,0 +1,28 @@
+[
+  {
+    "def_type": "VoiceBaseDef",
+    "defName": "VoiceMale",
+    "gender": "male",
+    "scale": [57, 60, 62, 64, 67],
+    "formant": 0.88,
+    "max_dur": 0.2,
+    "hold": 0.74,
+    "chirp": 0.4,
+    "fall": -1.5,
+    "gain": 0.17,
+    "step": 0.16
+  },
+  {
+    "def_type": "VoiceBaseDef",
+    "defName": "VoiceFemale",
+    "gender": "female",
+    "scale": [69, 72, 74, 76, 79],
+    "formant": 1.18,
+    "max_dur": 0.16,
+    "hold": 0.78,
+    "chirp": 1.0,
+    "fall": -0.5,
+    "gain": 0.15,
+    "step": 0.14
+  }
+]

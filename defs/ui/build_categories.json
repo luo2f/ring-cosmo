@@ -1,0 +1,56 @@
+[
+  {
+    "defName": "CatStructure",
+    "def_type": "BuildCategoryDef",
+    "label": "def.BuildCategoryDef.CatStructure.label",
+    "order": 10
+  },
+  {
+    "defName": "CatProduction",
+    "def_type": "BuildCategoryDef",
+    "label": "def.BuildCategoryDef.CatProduction.label",
+    "order": 20
+  },
+  {
+    "defName": "CatFurniture",
+    "def_type": "BuildCategoryDef",
+    "label": "def.BuildCategoryDef.CatFurniture.label",
+    "order": 30
+  },
+  {
+    "defName": "CatPower",
+    "def_type": "BuildCategoryDef",
+    "label": "def.BuildCategoryDef.CatPower.label",
+    "order": 40
+  },
+  {
+    "defName": "CatSecurity",
+    "def_type": "BuildCategoryDef",
+    "label": "def.BuildCategoryDef.CatSecurity.label",
+    "order": 50
+  },
+  {
+    "defName": "CatStorage",
+    "def_type": "BuildCategoryDef",
+    "label": "def.BuildCategoryDef.CatStorage.label",
+    "order": 60
+  },
+  {
+    "defName": "CatLife",
+    "def_type": "BuildCategoryDef",
+    "label": "def.BuildCategoryDef.CatLife.label",
+    "order": 70
+  },
+  {
+    "defName": "CatShip",
+    "def_type": "BuildCategoryDef",
+    "label": "def.BuildCategoryDef.CatShip.label",
+    "order": 80
+  },
+  {
+    "defName": "Misc",
+    "def_type": "BuildCategoryDef",
+    "label": "def.BuildCategoryDef.Misc.label",
+    "order": 900
+  }
+]

@@ -1,0 +1,95 @@
+[
+  {
+    "def_type": "NutrientPasteDef",
+    "defName": "NutrientPaste",
+    "label": "def.NutrientPasteDef.NutrientPaste.label",
+    "moodPenalty": -8,
+    "nutrition": 0.3
+  },
+  {
+    "def_type": "MealDef",
+    "defName": "SloppyMeal",
+    "label": "def.MealDef.SloppyMeal.label",
+    "quality": "sloppy",
+    "forms": [
+      "rice",
+      "bread"
+    ],
+    "ingredients": [
+      "ration",
+      "water"
+    ],
+    "moodBonus": -2,
+    "tintWeights": {
+      "ration": 0.7,
+      "water": 0.3
+    }
+  },
+  {
+    "def_type": "MealDef",
+    "defName": "NormalMeal",
+    "label": "def.MealDef.NormalMeal.label",
+    "quality": "normal",
+    "forms": [
+      "rice",
+      "sandwich",
+      "bread"
+    ],
+    "ingredients": [
+      "ration",
+      "vegetable",
+      "water"
+    ],
+    "moodBonus": 3,
+    "tintWeights": {
+      "ration": 0.4,
+      "vegetable": 0.4,
+      "water": 0.2
+    }
+  },
+  {
+    "def_type": "MealDef",
+    "defName": "FineMeal",
+    "label": "def.MealDef.FineMeal.label",
+    "quality": "fine",
+    "forms": [
+      "rice",
+      "sandwich"
+    ],
+    "ingredients": [
+      "ration",
+      "vegetable",
+      "protein",
+      "spice"
+    ],
+    "moodBonus": 10,
+    "tintWeights": {
+      "ration": 0.25,
+      "vegetable": 0.3,
+      "protein": 0.3,
+      "spice": 0.15
+    }
+  },
+  {
+    "def_type": "MealDef",
+    "defName": "LavishMeal",
+    "label": "def.MealDef.LavishMeal.label",
+    "quality": "lavish",
+    "forms": [
+      "sandwich"
+    ],
+    "ingredients": [
+      "protein",
+      "vegetable",
+      "spice",
+      "rare_ingredient"
+    ],
+    "moodBonus": 18,
+    "tintWeights": {
+      "protein": 0.35,
+      "vegetable": 0.25,
+      "spice": 0.15,
+      "rare_ingredient": 0.25
+    }
+  }
+]

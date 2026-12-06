@@ -1,0 +1,70 @@
+[
+  {
+    "def_type": "BodyPartDef",
+    "defName": "Head",
+    "label": "def.BodyPartDef.Head.label",
+    "hp": 30,
+    "efficiencyWeight": 0.15,
+    "vital": true,
+    "amputatable": false
+  },
+  {
+    "def_type": "BodyPartDef",
+    "defName": "Heart",
+    "label": "def.BodyPartDef.Heart.label",
+    "hp": 25,
+    "efficiencyWeight": 0.1,
+    "vital": true,
+    "amputatable": false,
+    "parent": "Torso"
+  },
+  {
+    "def_type": "BodyPartDef",
+    "defName": "Torso",
+    "label": "def.BodyPartDef.Torso.label",
+    "hp": 60,
+    "efficiencyWeight": 0.3,
+    "vital": false,
+    "amputatable": false
+  },
+  {
+    "def_type": "BodyPartDef",
+    "defName": "LeftArm",
+    "label": "def.BodyPartDef.LeftArm.label",
+    "hp": 25,
+    "efficiencyWeight": 0.1,
+    "vital": false,
+    "amputatable": true,
+    "parent": "Torso"
+  },
+  {
+    "def_type": "BodyPartDef",
+    "defName": "RightArm",
+    "label": "def.BodyPartDef.RightArm.label",
+    "hp": 25,
+    "efficiencyWeight": 0.1,
+    "vital": false,
+    "amputatable": true,
+    "parent": "Torso"
+  },
+  {
+    "def_type": "BodyPartDef",
+    "defName": "LeftLeg",
+    "label": "def.BodyPartDef.LeftLeg.label",
+    "hp": 30,
+    "efficiencyWeight": 0.1,
+    "vital": false,
+    "amputatable": true,
+    "parent": "Torso"
+  },
+  {
+    "def_type": "BodyPartDef",
+    "defName": "RightLeg",
+    "label": "def.BodyPartDef.RightLeg.label",
+    "hp": 30,
+    "efficiencyWeight": 0.1,
+    "vital": false,
+    "amputatable": true,
+    "parent": "Torso"
+  }
+]

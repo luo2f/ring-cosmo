@@ -1,0 +1,15 @@
+[
+  {
+    "def_type": "TraitDef",
+    "defName": "NightOwl",
+    "label": "def.TraitDef.NightOwl.label",
+    "moodBias": 0.02,
+    "claimBias": 0,
+    "behaviorWeights": {
+      "rest_decay": -0.3
+    },
+    "compatibleWith": [
+      "Craftsman"
+    ]
+  }
+]

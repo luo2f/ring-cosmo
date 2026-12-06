@@ -1,0 +1,489 @@
+[
+  {
+    "def_type": "StructureDef",
+    "defName": "OxygenGenerator",
+    "label": "def.StructureDef.OxygenGenerator.label",
+    "functionHint": "LifeSupport",
+    "powerDraw": 5,
+    "mass": 8,
+    "pipePorts": [
+      "PowerCable",
+      "OxygenPipe"
+    ],
+    "buildCost": {
+      "materials": 6
+    },
+    "passable": false,
+    "moveSpeedMultiplier": 0,
+    "workAmount": 90,
+    "shape": [
+      "$$"
+    ],
+    "size": [
+      2,
+      1
+    ],
+    "category": "CatLife",
+    "uiOrder": 10,
+    "useFor": 4.0,
+    "restoreNeeds": {
+      "Oxygen": 0.3
+    },
+    "useVerb": "operate"
+  },
+  {
+    "def_type": "StructureDef",
+    "defName": "WaterRecycler",
+    "label": "def.StructureDef.WaterRecycler.label",
+    "functionHint": "LifeSupport",
+    "powerDraw": 3,
+    "mass": 7,
+    "pipePorts": [
+      "PowerCable",
+      "WaterPipe"
+    ],
+    "buildCost": {
+      "materials": 5
+    },
+    "passable": false,
+    "moveSpeedMultiplier": 0,
+    "workAmount": 80,
+    "shape": [
+      "$$"
+    ],
+    "size": [
+      2,
+      1
+    ],
+    "category": "CatLife",
+    "uiOrder": 20,
+    "useFor": 3.0,
+    "restoreNeeds": {
+      "Comfort": 0.25
+    },
+    "useVerb": "operate"
+  },
+  {
+    "def_type": "StructureDef",
+    "defName": "Bed",
+    "label": "def.StructureDef.Bed.label",
+    "functionHint": "Bedroom",
+    "powerDraw": 0,
+    "mass": 2,
+    "pipePorts": [],
+    "buildCost": {
+      "materials": 2
+    },
+    "passable": true,
+    "moveSpeedMultiplier": 0.9,
+    "workAmount": 40,
+    "size": [
+      1,
+      2
+    ],
+    "shape": [
+      "$",
+      "$"
+    ],
+    "category": "CatFurniture",
+    "uiOrder": 10,
+    "useFor": 600.0,
+    "restoreNeeds": {
+      "Rest": 0.003,
+      "Comfort": 0.06
+    },
+    "useVerb": "sleep"
+  },
+  {
+    "def_type": "StructureDef",
+    "defName": "Helm",
+    "label": "def.StructureDef.Helm.label",
+    "functionHint": "Bridge",
+    "powerDraw": 2,
+    "mass": 6,
+    "pipePorts": [
+      "PowerCable"
+    ],
+    "buildCost": {
+      "materials": 8
+    },
+    "passable": true,
+    "moveSpeedMultiplier": 0.85,
+    "workAmount": 70,
+    "shape": [
+      "$$"
+    ],
+    "size": [
+      2,
+      1
+    ],
+    "category": "CatShip",
+    "uiOrder": 10,
+    "useFor": 0.0,
+    "restoreNeeds": {},
+    "useVerb": "operate"
+  },
+  {
+    "def_type": "StructureDef",
+    "defName": "NavigationConsole",
+    "label": "def.StructureDef.NavigationConsole.label",
+    "functionHint": "Bridge",
+    "powerDraw": 2,
+    "mass": 4,
+    "pipePorts": [
+      "PowerCable"
+    ],
+    "buildCost": {
+      "materials": 6
+    },
+    "passable": true,
+    "moveSpeedMultiplier": 0.85,
+    "workAmount": 60,
+    "shape": [
+      "$"
+    ],
+    "size": [
+      1,
+      1
+    ],
+    "category": "CatShip",
+    "uiOrder": 20,
+    "useFor": 0.0,
+    "restoreNeeds": {},
+    "useVerb": "operate"
+  },
+  {
+    "def_type": "StructureDef",
+    "defName": "Stove",
+    "label": "def.StructureDef.Stove.label",
+    "functionHint": "Kitchen",
+    "powerDraw": 4,
+    "mass": 5,
+    "pipePorts": [
+      "PowerCable",
+      "WaterPipe"
+    ],
+    "buildCost": {
+      "materials": 4
+    },
+    "passable": true,
+    "moveSpeedMultiplier": 0.85,
+    "workAmount": 60,
+    "shape": [
+      "$"
+    ],
+    "size": [
+      1,
+      1
+    ],
+    "category": "CatProduction",
+    "uiOrder": 10,
+    "useFor": 4.0,
+    "restoreNeeds": {
+      "Hunger": 0.38
+    },
+    "useVerb": "operate"
+  },
+  {
+    "def_type": "StructureDef",
+    "defName": "NutrientPasteDispenser",
+    "label": "def.StructureDef.NutrientPasteDispenser.label",
+    "functionHint": "Kitchen",
+    "powerDraw": 3,
+    "mass": 5,
+    "pipePorts": [
+      "PowerCable",
+      "WaterPipe"
+    ],
+    "buildCost": {
+      "materials": 4
+    },
+    "passable": true,
+    "moveSpeedMultiplier": 0.85,
+    "workAmount": 70,
+    "shape": [
+      "$",
+      "$"
+    ],
+    "size": [
+      1,
+      2
+    ],
+    "category": "CatProduction",
+    "uiOrder": 20,
+    "useFor": 2.5,
+    "restoreNeeds": {
+      "Hunger": 0.45
+    },
+    "useVerb": "use"
+  },
+  {
+    "def_type": "StructureDef",
+    "defName": "Reactor",
+    "label": "def.StructureDef.Reactor.label",
+    "powerDraw": 0,
+    "mass": 30,
+    "pipePorts": [
+      "PowerCable"
+    ],
+    "buildCost": {
+      "materials": 20
+    },
+    "passable": false,
+    "moveSpeedMultiplier": 0,
+    "workAmount": 120,
+    "shape": [
+      "$$",
+      "$$"
+    ],
+    "size": [
+      2,
+      2
+    ],
+    "category": "CatPower",
+    "uiOrder": 10,
+    "useFor": 0.0,
+    "useVerb": "use"
+  },
+  {
+    "def_type": "StructureDef",
+    "defName": "Engine",
+    "label": "def.StructureDef.Engine.label",
+    "powerDraw": 0,
+    "mass": 25,
+    "pipePorts": [
+      "PowerCable"
+    ],
+    "buildCost": {
+      "materials": 15
+    },
+    "passable": false,
+    "moveSpeedMultiplier": 0,
+    "workAmount": 100,
+    "shape": [
+      "$#$",
+      "$$$"
+    ],
+    "size": [
+      3,
+      2
+    ],
+    "category": "CatShip",
+    "uiOrder": 30,
+    "useFor": 0.0,
+    "useVerb": "use"
+  },
+  {
+    "def_type": "StructureDef",
+    "defName": "Turret",
+    "label": "def.StructureDef.Turret.label",
+    "powerDraw": 6,
+    "mass": 15,
+    "pipePorts": [
+      "PowerCable",
+      "AmmoLine"
+    ],
+    "buildCost": {
+      "materials": 12
+    },
+    "passable": false,
+    "moveSpeedMultiplier": 0,
+    "workAmount": 80,
+    "shape": [
+      "$"
+    ],
+    "size": [
+      1,
+      1
+    ],
+    "category": "CatSecurity",
+    "uiOrder": 10,
+    "useFor": 0.0,
+    "useVerb": "use"
+  },
+  {
+    "def_type": "StructureDef",
+    "defName": "BasicLocker",
+    "label": "def.StructureDef.BasicLocker.label",
+    "functionHint": "CargoBay",
+    "powerDraw": 0,
+    "mass": 3,
+    "pipePorts": [],
+    "buildCost": {
+      "materials": 2
+    },
+    "passable": true,
+    "moveSpeedMultiplier": 0.8,
+    "capacity": 40,
+    "accessTier": "manual",
+    "networkConnected": false,
+    "workAmount": 30,
+    "shape": [
+      "$"
+    ],
+    "size": [
+      1,
+      1
+    ],
+    "category": "CatStorage",
+    "uiOrder": 10,
+    "useFor": 0.0,
+    "useVerb": "use"
+  },
+  {
+    "def_type": "StructureDef",
+    "defName": "CargoCrate",
+    "label": "def.StructureDef.CargoCrate.label",
+    "functionHint": "CargoBay",
+    "powerDraw": 0,
+    "mass": 2,
+    "pipePorts": [],
+    "buildCost": {
+      "materials": 1
+    },
+    "passable": true,
+    "moveSpeedMultiplier": 0.65,
+    "capacity": 80,
+    "accessTier": "manual",
+    "networkConnected": false,
+    "workAmount": 15,
+    "shape": [
+      "$"
+    ],
+    "size": [
+      1,
+      1
+    ],
+    "category": "CatStorage",
+    "uiOrder": 20,
+    "useFor": 0.0,
+    "useVerb": "use"
+  },
+  {
+    "def_type": "StructureDef",
+    "defName": "AutoContainer",
+    "label": "def.StructureDef.AutoContainer.label",
+    "functionHint": "CargoBay",
+    "powerDraw": 1,
+    "mass": 6,
+    "pipePorts": [
+      "PowerCable",
+      "MaterialConveyor"
+    ],
+    "buildCost": {
+      "materials": 8
+    },
+    "passable": true,
+    "moveSpeedMultiplier": 0.6,
+    "capacity": 120,
+    "accessTier": "auto",
+    "networkConnected": true,
+    "workAmount": 50,
+    "shape": [
+      "$$"
+    ],
+    "size": [
+      2,
+      1
+    ],
+    "category": "CatStorage",
+    "uiOrder": 30,
+    "useFor": 0.0,
+    "useVerb": "use"
+  },
+  {
+    "def_type": "StructureDef",
+    "defName": "BuildWall",
+    "label": "def.StructureDef.BuildWall.label",
+    "mass": 10,
+    "buildCost": {
+      "materials": 2
+    },
+    "passable": false,
+    "moveSpeedMultiplier": 0,
+    "workAmount": 20,
+    "shape": [
+      "$"
+    ],
+    "size": [
+      1,
+      1
+    ],
+    "category": "CatStructure",
+    "layer": "wall",
+    "uiOrder": 10
+  },
+  {
+    "def_type": "StructureDef",
+    "defName": "BuildDoor",
+    "label": "def.StructureDef.BuildDoor.label",
+    "mass": 4,
+    "buildCost": {
+      "materials": 3
+    },
+    "passable": true,
+    "moveSpeedMultiplier": 1.0,
+    "workAmount": 25,
+    "shape": [
+      "$"
+    ],
+    "size": [
+      1,
+      1
+    ],
+    "category": "CatStructure",
+    "layer": "door",
+    "uiOrder": 20
+  },
+  {
+    "def_type": "StructureDef",
+    "defName": "HullFrame",
+    "label": "def.StructureDef.HullFrame.label",
+    "mass": 2,
+    "buildCost": {
+      "materials": 1
+    },
+    "passable": true,
+    "moveSpeedMultiplier": 1.0,
+    "workAmount": 10,
+    "shape": [
+      "$"
+    ],
+    "size": [
+      1,
+      1
+    ],
+    "category": "CatStructure",
+    "layer": "frame",
+    "uiOrder": 30
+  },
+  {
+    "def_type": "StructureDef",
+    "defName": "Viewport",
+    "label": "def.StructureDef.Viewport.label",
+    "powerDraw": 0,
+    "mass": 3,
+    "pipePorts": [],
+    "buildCost": {
+      "materials": 3
+    },
+    "passable": true,
+    "moveSpeedMultiplier": 0.9,
+    "workAmount": 30,
+    "size": [
+      2,
+      1
+    ],
+    "shape": [
+      "$$"
+    ],
+    "category": "CatFurniture",
+    "uiOrder": 20,
+    "useFor": 30.0,
+    "restoreNeeds": {
+      "Joy": 0.12,
+      "Comfort": 0.02
+    },
+    "useVerb": "use"
+  }
+]

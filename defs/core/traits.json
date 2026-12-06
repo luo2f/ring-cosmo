@@ -1,0 +1,88 @@
+[
+  {
+    "def_type": "TraitDef",
+    "defName": "Brave",
+    "label": "def.TraitDef.Brave.label",
+    "description": "def.TraitDef.Brave.description",
+    "moodBias": 0.05,
+    "claimBias": 0.1,
+    "behaviorWeights": {
+      "flinch_threshold": -0.3,
+      "peek_probability": 0.4,
+      "fear_resist": 0.3
+    },
+    "incompatibleWith": [
+      "Cowardly"
+    ]
+  },
+  {
+    "def_type": "TraitDef",
+    "defName": "Cowardly",
+    "label": "def.TraitDef.Cowardly.label",
+    "moodBias": -0.05,
+    "claimBias": -0.2,
+    "behaviorWeights": {
+      "flinch_threshold": 0.4,
+      "peek_probability": -0.5,
+      "fear_resist": -0.3
+    },
+    "incompatibleWith": [
+      "Brave"
+    ]
+  },
+  {
+    "def_type": "TraitDef",
+    "defName": "Arrogant",
+    "label": "def.TraitDef.Arrogant.label",
+    "moodBias": 0.1,
+    "claimBias": 0.4,
+    "behaviorWeights": {
+      "suggestion_accept": -0.2,
+      "task_priority": 0.1
+    },
+    "incompatibleWith": [
+      "Humble"
+    ]
+  },
+  {
+    "def_type": "TraitDef",
+    "defName": "Humble",
+    "label": "def.TraitDef.Humble.label",
+    "moodBias": -0.02,
+    "claimBias": -0.3,
+    "behaviorWeights": {
+      "suggestion_accept": 0.25
+    },
+    "incompatibleWith": [
+      "Arrogant"
+    ]
+  },
+  {
+    "def_type": "TraitDef",
+    "defName": "Deceiver",
+    "label": "def.TraitDef.Deceiver.label",
+    "moodBias": 0,
+    "claimBias": 0.5,
+    "behaviorWeights": {
+      "suggestion_accept": -0.1,
+      "random_claim": true
+    },
+    "incompatibleWith": [
+      "Humble"
+    ]
+  },
+  {
+    "def_type": "TraitDef",
+    "defName": "Craftsman",
+    "label": "def.TraitDef.Craftsman.label",
+    "moodBias": 0.03,
+    "claimBias": 0,
+    "behaviorWeights": {
+      "craft_quality": 0.3,
+      "build_quality": 0.2
+    },
+    "compatibleWith": [
+      "Humble"
+    ]
+  }
+]

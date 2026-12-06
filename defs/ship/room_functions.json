@@ -1,0 +1,78 @@
+[
+  {
+    "def_type": "RoomFunctionDef",
+    "defName": "Bridge",
+    "label": "def.RoomFunctionDef.Bridge.label",
+    "facilityTriggers": [],
+    "priority": 6
+  },
+  {
+    "def_type": "RoomFunctionDef",
+    "defName": "PilotHouse",
+    "label": "def.RoomFunctionDef.PilotHouse.label",
+    "facilityTriggers": [
+      "Helm",
+      "NavigationConsole"
+    ],
+    "priority": 8
+  },
+  {
+    "def_type": "RoomFunctionDef",
+    "defName": "PowerRoom",
+    "label": "def.RoomFunctionDef.PowerRoom.label",
+    "facilityTriggers": [
+      "Reactor",
+      "Engine"
+    ],
+    "priority": 4
+  },
+  {
+    "def_type": "RoomFunctionDef",
+    "defName": "LifeSupport",
+    "label": "def.RoomFunctionDef.LifeSupport.label",
+    "facilityTriggers": [
+      "OxygenGenerator",
+      "WaterRecycler"
+    ],
+    "priority": 5
+  },
+  {
+    "def_type": "RoomFunctionDef",
+    "defName": "Bedroom",
+    "label": "def.RoomFunctionDef.Bedroom.label",
+    "facilityTriggers": [
+      "Bed"
+    ],
+    "priority": 2
+  },
+  {
+    "def_type": "RoomFunctionDef",
+    "defName": "Kitchen",
+    "label": "def.RoomFunctionDef.Kitchen.label",
+    "facilityTriggers": [
+      "Stove",
+      "NutrientPasteDispenser"
+    ],
+    "priority": 3
+  },
+  {
+    "def_type": "RoomFunctionDef",
+    "defName": "MessHall",
+    "label": "def.RoomFunctionDef.MessHall.label",
+    "facilityTriggers": [
+      "NutrientPasteDispenser"
+    ],
+    "priority": 3
+  },
+  {
+    "def_type": "RoomFunctionDef",
+    "defName": "CargoBay",
+    "label": "def.RoomFunctionDef.CargoBay.label",
+    "facilityTriggers": [
+      "BasicLocker",
+      "CargoCrate",
+      "AutoContainer"
+    ],
+    "priority": 1
+  }
+]

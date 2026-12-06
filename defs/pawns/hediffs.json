@@ -1,0 +1,29 @@
+[
+  {
+    "def_type": "HediffDef",
+    "defName": "Malnourished",
+    "label": "def.HediffDef.Malnourished.label",
+    "triggerNeed": "Hunger",
+    "triggerBelow": 0.2,
+    "efficiency": 0.85,
+    "moodOffset": -0.1
+  },
+  {
+    "def_type": "HediffDef",
+    "defName": "Suffocating",
+    "label": "def.HediffDef.Suffocating.label",
+    "triggerNeed": "Oxygen",
+    "triggerBelow": 0.2,
+    "efficiency": 0.55,
+    "moodOffset": -0.2
+  },
+  {
+    "def_type": "HediffDef",
+    "defName": "Exhausted",
+    "label": "def.HediffDef.Exhausted.label",
+    "triggerNeed": "Rest",
+    "triggerBelow": 0.15,
+    "efficiency": 0.9,
+    "moodOffset": -0.1
+  }
+]

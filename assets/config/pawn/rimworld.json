@@ -1,0 +1,43 @@
+{
+  "style": "rimworld",
+  "doc": "RimWorld 式俯视分层小人。各部位独立绘制，按 z 从小到大叠画；head/body 两组都预留 accessory/equipment 空层（enabled=false），后期加层＝加一行配置＋在视图加一个 shape 绘制分支。color 为色板槽名，由视图按 pawn 数据解析；requires 为可选显示条件。",
+  "geometry": {
+    "draw_scale": 1.15,
+    "pivot_offset_y": 12.6,
+    "head_r": 5.2,
+    "head_y": -8.2,
+    "body_half_w": 4.6,
+    "torso_top": -3.4,
+    "torso_bottom": 9.4,
+    "limb_r": 1.85,
+    "foot_y": 11.7,
+    "shadow_y": 12.5
+  },
+  "palette": {
+    "skin": ["#fad0ab", "#ebba91", "#c9946f", "#996b4f"],
+    "hair": ["#2b211f", "#5c3b24", "#a1753b", "#1c1c21"],
+    "suit_chipped": "#4579a1",
+    "suit_free": "#d98042",
+    "suit_prisoner": "#ed8729",
+    "chip": "#66e0ff"
+  },
+  "parts": [
+    { "id": "shadow", "group": "root", "shape": "shadow", "z": 0, "color": "shadow", "enabled": true },
+    { "id": "leg_far", "group": "body", "shape": "leg", "z": 10, "color": "suit_dark", "enabled": true, "side": -1 },
+    { "id": "arm_far", "group": "body", "shape": "arm", "z": 15, "color": "suit", "enabled": true, "side": -1 },
+    { "id": "body_base", "group": "body", "shape": "body", "z": 20, "color": "suit", "enabled": true },
+    { "id": "body_top", "group": "body", "shape": "body_top", "z": 22, "color": "suit", "enabled": true },
+    { "id": "body_bottom", "group": "body", "shape": "body_bottom", "z": 24, "color": "suit_dark", "enabled": false },
+    { "id": "body_outer", "group": "body", "shape": "body_outer", "z": 26, "color": "suit", "enabled": false },
+    { "id": "leg_near", "group": "body", "shape": "leg", "z": 30, "color": "suit_dark", "enabled": true, "side": 1 },
+    { "id": "arm_near", "group": "body", "shape": "arm", "z": 35, "color": "suit", "enabled": true, "side": 1 },
+    { "id": "head", "group": "head", "shape": "head", "z": 40, "color": "skin", "enabled": true },
+    { "id": "hair_back", "group": "head", "shape": "hair_back", "z": 45, "color": "hair", "enabled": true },
+    { "id": "hair_front", "group": "head", "shape": "hair_front", "z": 50, "color": "hair", "enabled": true },
+    { "id": "head_accessory", "group": "head", "shape": "accessory", "z": 60, "color": "suit", "enabled": false },
+    { "id": "head_equipment", "group": "head", "shape": "equipment", "z": 70, "color": "chip", "enabled": false },
+    { "id": "body_accessory", "group": "body", "shape": "accessory", "z": 80, "color": "suit", "enabled": false },
+    { "id": "body_equipment", "group": "body", "shape": "equipment", "z": 90, "color": "chip", "enabled": false },
+    { "id": "chip_light", "group": "head", "shape": "chip", "z": 95, "color": "chip", "enabled": true, "requires": "has_chip" }
+  ]
+}

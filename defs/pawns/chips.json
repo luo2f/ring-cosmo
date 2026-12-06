@@ -1,0 +1,18 @@
+[
+  {
+    "def_type": "ChipDef",
+    "defName": "CommandChip",
+    "label": "def.ChipDef.CommandChip.label",
+    "grantsCommand": true,
+    "grantsTrueData": true,
+    "slot": "neural"
+  },
+  {
+    "def_type": "ChipDef",
+    "defName": "MindWipeChip",
+    "label": "def.ChipDef.MindWipeChip.label",
+    "grantsCommand": true,
+    "grantsTrueData": true,
+    "slot": "neural"
+  }
+]

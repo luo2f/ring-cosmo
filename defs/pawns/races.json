@@ -1,0 +1,27 @@
+[
+  {
+    "def_type": "RaceDef",
+    "defName": "Human",
+    "label": "def.RaceDef.Human.label",
+    "body": "Humanoid",
+    "baseStats": {
+      "Strength": 10,
+      "Toughness": 10,
+      "Crafting": 10,
+      "Construction": 10,
+      "Intellect": 10,
+      "moveSpeed": 1.4
+    },
+    "spriteSet": "humanoid_base",
+    "needs": [
+      "Hunger",
+      "Rest",
+      "Oxygen",
+      "Comfort",
+      "Joy",
+      "Social"
+    ],
+    "comfortMin": 15,
+    "comfortMax": 26
+  }
+]

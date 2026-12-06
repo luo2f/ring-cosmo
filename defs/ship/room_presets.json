@@ -1,0 +1,181 @@
+[
+  {
+    "def_type": "RoomPresetDef",
+    "defName": "RoomBridge",
+    "label": "def.RoomPresetDef.RoomBridge.label",
+    "roomFunction": "Bridge",
+    "ship_spine": true,
+    "tier": "mid",
+    "priority": 0,
+    "alwaysRequired": true,
+    "wealthThreshold": 0,
+    "minHeight": 0,
+    "maxHeight": 0,
+    "fixtures": [],
+    "fullWidth": false
+  },
+  {
+    "def_type": "RoomPresetDef",
+    "defName": "RoomPilotHouse",
+    "label": "def.RoomPresetDef.RoomPilotHouse.label",
+    "roomFunction": "PilotHouse",
+    "ship_spine": false,
+    "tier": "front",
+    "priority": 10,
+    "alwaysRequired": true,
+    "wealthThreshold": 0,
+    "minHeight": 2,
+    "maxHeight": 2,
+    "fixtures": [
+      {
+        "def": "Helm",
+        "count": 1
+      },
+      {
+        "def": "NavigationConsole",
+        "count": 1
+      }
+    ],
+    "fullWidth": true
+  },
+  {
+    "def_type": "RoomPresetDef",
+    "defName": "RoomPower",
+    "label": "def.RoomPresetDef.RoomPower.label",
+    "roomFunction": "PowerRoom",
+    "ship_spine": false,
+    "tier": "aft",
+    "priority": 20,
+    "alwaysRequired": false,
+    "wealthThreshold": 20,
+    "minHeight": 3,
+    "maxHeight": 3,
+    "fixtures": [
+      {
+        "def": "Reactor",
+        "count": 1
+      },
+      {
+        "def": "Engine",
+        "count": 1
+      }
+    ],
+    "fullWidth": true
+  },
+  {
+    "def_type": "RoomPresetDef",
+    "defName": "RoomLifeSupport",
+    "label": "def.RoomPresetDef.RoomLifeSupport.label",
+    "roomFunction": "LifeSupport",
+    "ship_spine": false,
+    "tier": "front",
+    "priority": 30,
+    "alwaysRequired": true,
+    "wealthThreshold": 0,
+    "minHeight": 3,
+    "maxHeight": 5,
+    "fixtures": [
+      {
+        "def": "OxygenGenerator",
+        "count": 1
+      },
+      {
+        "def": "WaterRecycler",
+        "count": 1
+      }
+    ],
+    "fullWidth": false
+  },
+  {
+    "def_type": "RoomPresetDef",
+    "defName": "RoomBedroom",
+    "label": "def.RoomPresetDef.RoomBedroom.label",
+    "roomFunction": "Bedroom",
+    "ship_spine": false,
+    "tier": "aft",
+    "priority": 40,
+    "alwaysRequired": true,
+    "wealthThreshold": 0,
+    "minHeight": 3,
+    "maxHeight": 6,
+    "fixtures": [
+      {
+        "def": "Bed",
+        "count": 2
+      }
+    ],
+    "fullWidth": false
+  },
+  {
+    "def_type": "RoomPresetDef",
+    "defName": "RoomKitchen",
+    "label": "def.RoomPresetDef.RoomKitchen.label",
+    "roomFunction": "Kitchen",
+    "ship_spine": false,
+    "tier": "mid",
+    "priority": 50,
+    "alwaysRequired": false,
+    "wealthThreshold": 30,
+    "minHeight": 3,
+    "maxHeight": 4,
+    "fixtures": [
+      {
+        "def": "Stove",
+        "count": 1
+      },
+      {
+        "def": "NutrientPasteDispenser",
+        "count": 1
+      }
+    ],
+    "fullWidth": false
+  },
+  {
+    "def_type": "RoomPresetDef",
+    "defName": "RoomDining",
+    "label": "def.RoomPresetDef.RoomDining.label",
+    "roomFunction": "MessHall",
+    "ship_spine": false,
+    "tier": "mid",
+    "priority": 60,
+    "alwaysRequired": false,
+    "wealthThreshold": 40,
+    "minHeight": 3,
+    "maxHeight": 4,
+    "fixtures": [
+      {
+        "def": "NutrientPasteDispenser",
+        "count": 1
+      },
+      {
+        "def": "BasicLocker",
+        "count": 1
+      }
+    ],
+    "fullWidth": false
+  },
+  {
+    "def_type": "RoomPresetDef",
+    "defName": "RoomCargo",
+    "label": "def.RoomPresetDef.RoomCargo.label",
+    "roomFunction": "CargoBay",
+    "ship_spine": false,
+    "tier": "aft",
+    "priority": 70,
+    "alwaysRequired": false,
+    "wealthThreshold": 50,
+    "minHeight": 3,
+    "maxHeight": 6,
+    "fixtures": [
+      {
+        "def": "CargoCrate",
+        "count": 2
+      },
+      {
+        "def": "AutoContainer",
+        "count": 1
+      }
+    ],
+    "fullWidth": false
+  }
+]

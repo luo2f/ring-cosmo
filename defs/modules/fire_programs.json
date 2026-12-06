@@ -1,0 +1,61 @@
+[
+  {
+    "def_type": "FireProgramDef",
+    "defName": "CounterRecoilBasic",
+    "label": "def.FireProgramDef.CounterRecoilBasic.label",
+    "timeline": [
+      {
+        "t": -2.0,
+        "action": "thruster_pulse",
+        "target": "rear_engine",
+        "power": 0.4
+      },
+      {
+        "t": 0.0,
+        "action": "fire",
+        "target": "Turret"
+      },
+      {
+        "t": 1.0,
+        "action": "counterweight_reset",
+        "target": "mass_block",
+        "position": 0
+      }
+    ]
+  },
+  {
+    "def_type": "FireProgramDef",
+    "defName": "SalvoStabilized",
+    "label": "def.FireProgramDef.SalvoStabilized.label",
+    "timeline": [
+      {
+        "t": -3.0,
+        "action": "counterweight_shift",
+        "target": "mass_block",
+        "position": 1
+      },
+      {
+        "t": -1.0,
+        "action": "thruster_pulse",
+        "target": "rear_engine",
+        "power": 0.6
+      },
+      {
+        "t": 0.0,
+        "action": "fire",
+        "target": "Turret"
+      },
+      {
+        "t": 0.5,
+        "action": "fire",
+        "target": "Turret"
+      },
+      {
+        "t": 2.0,
+        "action": "counterweight_reset",
+        "target": "mass_block",
+        "position": 0
+      }
+    ]
+  }
+]

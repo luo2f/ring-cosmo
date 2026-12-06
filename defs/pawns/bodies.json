@@ -1,0 +1,54 @@
+[
+  {
+    "def_type": "BodyDef",
+    "defName": "Humanoid",
+    "label": "def.BodyDef.Humanoid.label",
+    "parts": [
+      "Head",
+      "Torso",
+      "Heart",
+      "LeftArm",
+      "RightArm",
+      "LeftLeg",
+      "RightLeg"
+    ],
+    "anchorPoints": {
+      "head": [
+        0,
+        -8
+      ],
+      "torso": [
+        0,
+        0
+      ],
+      "left_arm": [
+        -6,
+        1
+      ],
+      "right_arm": [
+        6,
+        1
+      ],
+      "left_leg": [
+        -3,
+        9
+      ],
+      "right_leg": [
+        3,
+        9
+      ],
+      "back_hair": [
+        0,
+        -9
+      ],
+      "front_hair": [
+        0,
+        -10
+      ],
+      "handheld": [
+        6,
+        2
+      ]
+    }
+  }
+]

@@ -1,0 +1,8 @@
+{
+  "id": "example_mod",
+  "name": "示例 Mod",
+  "version": "1.0.0",
+  "author": "Ring Cosmo 示例",
+  "description": "演示 Def 扩展与 Patch 机制的示例模块：新增一个特质，并用 Patch 调整核心基架质量。",
+  "depends": []
+}

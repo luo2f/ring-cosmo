@@ -1,0 +1,83 @@
+[
+  {
+    "def_type": "NeedDef",
+    "defName": "Hunger",
+    "label": "def.NeedDef.Hunger.label",
+    "decayRate": 1.0,
+    "criticalThreshold": 0.15,
+    "outputs": [
+      "eat_meal",
+      "eat_paste",
+      "mood_penalty"
+    ],
+    "seekBelow": 0.45,
+    "satisfiedAt": 0.8
+  },
+  {
+    "def_type": "NeedDef",
+    "defName": "Rest",
+    "label": "def.NeedDef.Rest.label",
+    "decayRate": 0.75,
+    "criticalThreshold": 0.1,
+    "outputs": [
+      "sleep",
+      "mood_penalty",
+      "efficiency_drop"
+    ],
+    "seekBelow": 0.4,
+    "satisfiedAt": 0.9
+  },
+  {
+    "def_type": "NeedDef",
+    "defName": "Oxygen",
+    "label": "def.NeedDef.Oxygen.label",
+    "decayRate": 1.4,
+    "criticalThreshold": 0.2,
+    "outputs": [
+      "breathe",
+      "suffocation",
+      "death"
+    ],
+    "seekBelow": 0.5,
+    "satisfiedAt": 0.9
+  },
+  {
+    "def_type": "NeedDef",
+    "defName": "Comfort",
+    "label": "def.NeedDef.Comfort.label",
+    "decayRate": 0.3,
+    "criticalThreshold": 0.2,
+    "outputs": [
+      "mood_penalty",
+      "floor_bonus"
+    ],
+    "seekBelow": 0.35,
+    "satisfiedAt": 0.8
+  },
+  {
+    "def_type": "NeedDef",
+    "defName": "Social",
+    "label": "def.NeedDef.Social.label",
+    "decayRate": 0.4,
+    "criticalThreshold": 0.15,
+    "outputs": [
+      "socialize",
+      "mood_penalty"
+    ],
+    "seekBelow": 0.25,
+    "satisfiedAt": 0.8
+  },
+  {
+    "def_type": "NeedDef",
+    "defName": "Joy",
+    "label": "def.NeedDef.Joy.label",
+    "decayRate": 0.5,
+    "criticalThreshold": 0.15,
+    "outputs": [
+      "joy_activity",
+      "mood_penalty"
+    ],
+    "seekBelow": 0.3,
+    "satisfiedAt": 0.85
+  }
+]

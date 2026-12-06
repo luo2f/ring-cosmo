@@ -1,0 +1,30 @@
+[
+  {
+    "def_type": "WorkTypeDef",
+    "defName": "WorkConstruct",
+    "label": "def.WorkTypeDef.WorkConstruct.label",
+    "naturalPriority": 40,
+    "order": 10
+  },
+  {
+    "def_type": "WorkTypeDef",
+    "defName": "WorkHaul",
+    "label": "def.WorkTypeDef.WorkHaul.label",
+    "naturalPriority": 30,
+    "order": 20
+  },
+  {
+    "def_type": "WorkTypeDef",
+    "defName": "WorkCook",
+    "label": "def.WorkTypeDef.WorkCook.label",
+    "naturalPriority": 20,
+    "order": 30
+  },
+  {
+    "def_type": "WorkTypeDef",
+    "defName": "WorkDoctor",
+    "label": "def.WorkTypeDef.WorkDoctor.label",
+    "naturalPriority": 50,
+    "order": 40
+  }
+]

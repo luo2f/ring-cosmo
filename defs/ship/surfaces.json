@@ -1,0 +1,34 @@
+[
+  {
+    "def_type": "FloorDef",
+    "defName": "MetalFloor",
+    "label": "def.FloorDef.MetalFloor.label",
+    "bonusType": "comfort",
+    "bonusValue": 0.1,
+    "mass": 1
+  },
+  {
+    "def_type": "FloorDef",
+    "defName": "WoodFloor",
+    "label": "def.FloorDef.WoodFloor.label",
+    "bonusType": "comfort",
+    "bonusValue": 0.25,
+    "mass": 0.8
+  },
+  {
+    "def_type": "WallDef",
+    "defName": "HullWall",
+    "label": "def.WallDef.HullWall.label",
+    "hp": 80,
+    "mass": 3,
+    "sealIntegrity": true
+  },
+  {
+    "def_type": "DoorDef",
+    "defName": "BulkheadDoor",
+    "label": "def.DoorDef.BulkheadDoor.label",
+    "hp": 60,
+    "mass": 2,
+    "openCloseTime": 0.5
+  }
+]

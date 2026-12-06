@@ -1,0 +1,12 @@
+[
+  {
+    "op": "replace",
+    "target": "StandardFrame.mass",
+    "value": 4
+  },
+  {
+    "op": "add",
+    "target": "Steady.intensityMultiplier",
+    "value": 0.95
+  }
+]

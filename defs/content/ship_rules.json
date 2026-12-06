@@ -1,0 +1,47 @@
+[
+  {
+    "def_type": "ShipGenRuleDef",
+    "defName": "RaiderSkiff",
+    "label": "def.ShipGenRuleDef.RaiderSkiff.label",
+    "requiredRooms": [
+      "Bridge",
+      "PilotHouse",
+      "LifeSupport",
+      "Bedroom"
+    ],
+    "scale": "small",
+    "connectivityRule": "bridge",
+    "adjectiveTone": "negative"
+  },
+  {
+    "def_type": "ShipGenRuleDef",
+    "defName": "ArmedMerchant",
+    "label": "def.ShipGenRuleDef.ArmedMerchant.label",
+    "requiredRooms": [
+      "Bridge",
+      "PilotHouse",
+      "LifeSupport",
+      "Bedroom",
+      "CargoBay"
+    ],
+    "scale": "medium",
+    "connectivityRule": "bridge",
+    "adjectiveTone": "neutral"
+  },
+  {
+    "def_type": "ShipGenRuleDef",
+    "defName": "StationOutpost",
+    "label": "def.ShipGenRuleDef.StationOutpost.label",
+    "requiredRooms": [
+      "Bridge",
+      "PilotHouse",
+      "LifeSupport",
+      "Bedroom",
+      "Kitchen",
+      "CargoBay"
+    ],
+    "scale": "large",
+    "connectivityRule": "bridge",
+    "adjectiveTone": "positive"
+  }
+]

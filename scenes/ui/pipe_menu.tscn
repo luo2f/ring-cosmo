@@ -1,0 +1,19 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://view/pipe_menu.gd" id="1_menu"]
+
+[node name="PipeMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 16.0
+offset_top = 190.0
+offset_right = 180.0
+offset_bottom = 220.0
+script = ExtResource("1_menu")
+
+[node name="ToggleButton" type="Button" parent="."]
+layout_mode = 0
+offset_right = 160.0
+offset_bottom = 30.0
+toggle_mode = true
+text = "管线层：隐藏"

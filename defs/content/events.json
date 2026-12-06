@@ -1,0 +1,103 @@
+[
+  {
+    "def_type": "EventDef",
+    "defName": "MeteorStrike",
+    "label": "def.EventDef.MeteorStrike.label",
+    "description": "def.EventDef.MeteorStrike.description",
+    "messageKey": "event.MeteorStrike.message",
+    "category": "nature",
+    "weight": 10,
+    "minWealth": 0,
+    "storytellerTags": [
+      "Steady",
+      "Dramatic",
+      "Chaotic"
+    ]
+  },
+  {
+    "def_type": "EventDef",
+    "defName": "DriftingResources",
+    "label": "def.EventDef.DriftingResources.label",
+    "category": "resource",
+    "weight": 12,
+    "minWealth": 0,
+    "storytellerTags": [
+      "Steady",
+      "Dramatic",
+      "Chaotic"
+    ]
+  },
+  {
+    "def_type": "EventDef",
+    "defName": "EquipmentFailure",
+    "label": "def.EventDef.EquipmentFailure.label",
+    "category": "neutral",
+    "weight": 8,
+    "minWealth": 0,
+    "storytellerTags": [
+      "Steady",
+      "Dramatic",
+      "Chaotic"
+    ]
+  },
+  {
+    "def_type": "EventDef",
+    "defName": "MinorLeak",
+    "label": "def.EventDef.MinorLeak.label",
+    "category": "neutral",
+    "weight": 7,
+    "minWealth": 0,
+    "storytellerTags": [
+      "Steady",
+      "Dramatic",
+      "Chaotic"
+    ]
+  },
+  {
+    "def_type": "EventDef",
+    "defName": "MicrometeorShower",
+    "label": "def.EventDef.MicrometeorShower.label",
+    "category": "nature",
+    "weight": 6,
+    "minWealth": 10,
+    "storytellerTags": [
+      "Dramatic",
+      "Chaotic"
+    ]
+  },
+  {
+    "def_type": "EventDef",
+    "defName": "TradeShipArrival",
+    "label": "def.EventDef.TradeShipArrival.label",
+    "category": "trade",
+    "weight": 9,
+    "minWealth": 0,
+    "storytellerTags": [
+      "Steady",
+      "Dramatic"
+    ]
+  },
+  {
+    "def_type": "EventDef",
+    "defName": "RaiderAmbush",
+    "label": "def.EventDef.RaiderAmbush.label",
+    "category": "threat",
+    "weight": 8,
+    "minWealth": 20,
+    "storytellerTags": [
+      "Dramatic",
+      "Chaotic"
+    ]
+  },
+  {
+    "def_type": "EventDef",
+    "defName": "MultiRaid",
+    "label": "def.EventDef.MultiRaid.label",
+    "category": "threat",
+    "weight": 3,
+    "minWealth": 60,
+    "storytellerTags": [
+      "Chaotic"
+    ]
+  }
+]

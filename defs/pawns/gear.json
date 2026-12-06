@@ -1,0 +1,41 @@
+[
+  {
+    "def_type": "ApparelDef",
+    "defName": "CrewUniform",
+    "label": "def.ApparelDef.CrewUniform.label",
+    "slot": "torso",
+    "statMods": {
+      "Comfort": 0.1
+    },
+    "sprite": "uniform_torso"
+  },
+  {
+    "def_type": "ApparelDef",
+    "defName": "EVA_Suit",
+    "label": "def.ApparelDef.EVA_Suit.label",
+    "slot": "torso",
+    "statMods": {
+      "oxygen_decay": -0.5,
+      "moveSpeed": -0.2
+    },
+    "sprite": "eva_torso"
+  },
+  {
+    "def_type": "WeaponDef",
+    "defName": "ServiceRifle",
+    "label": "def.WeaponDef.ServiceRifle.label",
+    "damage": 12,
+    "range": 8,
+    "recoil": 3,
+    "ammoType": "standard"
+  },
+  {
+    "def_type": "WeaponDef",
+    "defName": "RepairTool",
+    "label": "def.WeaponDef.RepairTool.label",
+    "damage": 2,
+    "range": 1,
+    "recoil": 0,
+    "ammoType": "none"
+  }
+]

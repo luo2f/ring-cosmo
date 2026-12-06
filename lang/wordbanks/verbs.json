@@ -1,0 +1,17 @@
+{
+  "$meta": { "file": "verbs", "pos": "动词", "prefix": "动词" },
+  "words": [
+    { "id": "v_approach", "term": "驶来", "domain": "ship", "tone": "neutral", "intensity": 1 },
+    { "id": "v_retreat", "term": "撤退", "domain": "ship", "tone": "neutral", "intensity": 1 },
+    { "id": "v_ram", "term": "冲撞", "domain": "ship", "tone": "negative", "intensity": 3 },
+    { "id": "v_dock", "term": "对接", "domain": "ship", "tone": "neutral", "intensity": 1 },
+    { "id": "v_drift", "term": "漂浮", "domain": "ship", "tone": "neutral", "intensity": 1 },
+    { "id": "v_strike", "term": "袭击", "domain": "ship", "tone": "negative", "intensity": 3 },
+    { "id": "v_hail", "term": "呼叫", "domain": "ship", "tone": "positive", "intensity": 1 },
+    { "id": "v_repair", "term": "抢修", "domain": "person", "tone": "positive", "intensity": 2 },
+    { "id": "v_panic", "term": "惊慌失措", "domain": "person", "tone": "negative", "intensity": 3 },
+    { "id": "v_negotiate", "term": "交涉", "domain": "person", "tone": "neutral", "intensity": 1 },
+    { "id": "v_scavenge", "term": "打捞", "domain": "person", "tone": "neutral", "intensity": 1 },
+    { "id": "v_collapse", "term": "垮塌", "domain": "object", "tone": "negative", "intensity": 3 }
+  ]
+}

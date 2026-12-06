@@ -1,0 +1,57 @@
+[
+  {
+    "def_type": "FactionDef",
+    "defName": "TerranConsortium",
+    "label": "def.FactionDef.TerranConsortium.label",
+    "scale": "major",
+    "policyRoutes": [
+      "trade_hegemony",
+      "military_expansion",
+      "tech_monopoly",
+      "theocratic_rule"
+    ],
+    "stationTier": "grand",
+    "favorDifficulty": 1.5,
+    "reprProbability": 1
+  },
+  {
+    "def_type": "FactionDef",
+    "defName": "OuterRingCompact",
+    "label": "def.FactionDef.OuterRingCompact.label",
+    "scale": "major",
+    "policyRoutes": [
+      "trade_hegemony",
+      "military_expansion",
+      "tech_monopoly",
+      "theocratic_rule"
+    ],
+    "stationTier": "grand",
+    "favorDifficulty": 1.4,
+    "reprProbability": 1
+  },
+  {
+    "def_type": "FactionDef",
+    "defName": "WanderingTraders",
+    "label": "def.FactionDef.WanderingTraders.label",
+    "scale": "minor",
+    "policyRoutes": [
+      "trade_hegemony"
+    ],
+    "stationTier": "modest",
+    "favorDifficulty": 0.8,
+    "reprProbability": 0.2
+  },
+  {
+    "def_type": "FactionDef",
+    "defName": "SalvageGuild",
+    "label": "def.FactionDef.SalvageGuild.label",
+    "scale": "minor",
+    "policyRoutes": [
+      "scavenger",
+      "military_expansion"
+    ],
+    "stationTier": "modest",
+    "favorDifficulty": 0.6,
+    "reprProbability": 0.3
+  }
+]

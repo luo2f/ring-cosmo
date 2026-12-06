@@ -1,0 +1,18 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://view/demo_panel.gd" id="1_panel"]
+
+[node name="DemoPanel" type="Panel"]
+offset_left = 16.0
+offset_top = 230.0
+offset_right = 360.0
+offset_bottom = 330.0
+script = ExtResource("1_panel")
+
+[node name="Text" type="Label" parent="."]
+offset_left = 12.0
+offset_top = 10.0
+offset_right = 330.0
+offset_bottom = 88.0
+text = "指令 / 压力 / 烹饪 / 物流（占位面板）"
+autowrap_mode = 3

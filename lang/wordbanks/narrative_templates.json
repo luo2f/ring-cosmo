@@ -1,0 +1,35 @@
+{
+  "$meta": { "file": "narrative_templates", "note": "叙事文本模板；占位符为类型化 {词性:domain:tone[:intensity=N]}，由 narrative.py 从词库抽词替换" },
+  "templates": [
+    {
+      "id": "t_ship_approach",
+      "text": "遇到一艘{形容词:ship:negative}舰船向我们{副词:general:negative}驶来",
+      "note": "用户示例原型：贬义船 + 贬义副词"
+    },
+    {
+      "id": "t_ship_approach_rich",
+      "text": "一艘{形容词:ship:negative}{名词:ship:neutral}从{名词:place:neutral}方向{副词:general:negative}逼近",
+      "note": "四占位符复合，验证多词性联动"
+    },
+    {
+      "id": "t_merchant_arrival",
+      "text": "一艘{形容词:ship:positive}{名词:ship:neutral}请求对接，船上是{形容词:person:positive}{名词:person:neutral}",
+      "note": "褒义语境：贸易舰到访"
+    },
+    {
+      "id": "t_derelict_scan",
+      "text": "扫描显示在{名词:place:neutral}发现一艘{形容词:ship:negative}{名词:ship:neutral}，舱内{形容词:object:negative}",
+      "note": "残骸打捞场景"
+    },
+    {
+      "id": "t_intensity_demo",
+      "text": "警报骤响——一艘{形容词:ship:negative:intensity=3}{名词:ship:negative}正{副词:general:negative:intensity=3}冲撞过来",
+      "note": "验证 intensity=3 精确过滤"
+    },
+    {
+      "id": "t_place_intro",
+      "text": "飞船驶入一片{形容词:place:negative}{名词:place:neutral}",
+      "note": "星域环境描述"
+    }
+  ]
+}

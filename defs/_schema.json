@@ -1,0 +1,1440 @@
+{
+  "$schema": "ring-cosmo-def-schema-v1",
+  "$note": "Def 校验器的字段规范。type: string/number/integer/boolean/array/object；required: 必填；const: 固定值；enum: 允许值；ref: 引用目标 Def 类型的 defName；items: 数组元素规范。",
+  "$i18n": {
+    "sourceLocale": "zh_CN",
+    "keyPattern": "^(def|ui|event|speech)\\.[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+(#(zero|one|two|few|many|other))?$",
+    "placeholderPattern": "\\{([A-Za-z_][A-Za-z0-9_]*)\\}",
+    "i18nFields": [
+      "label",
+      "description"
+    ],
+    "optionalI18nFields": [
+      "messageKey",
+      "descriptionKey"
+    ],
+    "note": "label/description 存 i18n key 而非明文；messageKey/descriptionKey 是显式指向模板的引用字段。详见 lang/README.md。"
+  },
+  "types": {
+    "AbilityDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "AbilityDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "min": {
+          "type": "number",
+          "default": 0
+        },
+        "max": {
+          "type": "number",
+          "default": 20
+        },
+        "affects": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "NeedDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "NeedDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "decayRate": {
+          "type": "number",
+          "required": true
+        },
+        "criticalThreshold": {
+          "type": "number",
+          "required": true
+        },
+        "seekBelow": {
+          "type": "number",
+          "default": 0.0,
+          "doc": "低于此值就主动去找设施满足；0 表示不主动寻找（只能被玩家指派）"
+        },
+        "satisfiedAt": {
+          "type": "number",
+          "default": 1.0,
+          "doc": "使用设施恢复到该值即停止，不必等满时长"
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "TraitDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "TraitDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "description": {
+          "type": "string",
+          "optional": true,
+          "$note": "i18n key"
+        },
+        "moodBias": {
+          "type": "number",
+          "default": 0
+        },
+        "claimBias": {
+          "type": "number",
+          "default": 0,
+          "$note": "宣称属性偏差：正=虚高(自大/骗子)，负=虚低(谦逊)"
+        },
+        "behaviorWeights": {
+          "type": "object"
+        },
+        "compatibleWith": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "ref": "TraitDef"
+          }
+        },
+        "incompatibleWith": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "ref": "TraitDef"
+          }
+        }
+      }
+    },
+    "BodyPartDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "BodyPartDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "hp": {
+          "type": "number",
+          "required": true
+        },
+        "efficiencyWeight": {
+          "type": "number",
+          "required": true
+        },
+        "vital": {
+          "type": "boolean",
+          "default": false
+        },
+        "amputatable": {
+          "type": "boolean",
+          "default": true
+        },
+        "parent": {
+          "type": "string",
+          "ref": "BodyPartDef",
+          "optional": true
+        }
+      }
+    },
+    "BodyDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "BodyDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "parts": {
+          "type": "array",
+          "required": true,
+          "items": {
+            "type": "string",
+            "ref": "BodyPartDef"
+          }
+        },
+        "anchorPoints": {
+          "type": "object",
+          "$note": "挂接点坐标，以白模为基准"
+        }
+      }
+    },
+    "RaceDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "RaceDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "body": {
+          "type": "string",
+          "required": true,
+          "ref": "BodyDef"
+        },
+        "baseStats": {
+          "type": "object"
+        },
+        "spriteSet": {
+          "type": "string"
+        },
+        "needs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "ref": "NeedDef"
+          }
+        },
+        "comfortMin": {
+          "type": "number",
+          "default": 15,
+          "doc": "最低舒适温度（摄氏度）；低于它舒适需求加速衰减"
+        },
+        "comfortMax": {
+          "type": "number",
+          "default": 26,
+          "doc": "最高舒适温度（摄氏度）"
+        }
+      }
+    },
+    "PawnKindDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "PawnKindDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "race": {
+          "type": "string",
+          "required": true,
+          "ref": "RaceDef"
+        },
+        "traits": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "ref": "TraitDef"
+          }
+        },
+        "abilities": {
+          "type": "object"
+        },
+        "gear": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "ref_any": [
+              "ApparelDef",
+              "WeaponDef",
+              "ChipDef"
+            ]
+          }
+        },
+        "chipped": {
+          "type": "boolean",
+          "default": false
+        },
+        "voice": {
+          "type": "string",
+          "enum": [
+            "fish",
+            "lumo"
+          ],
+          "default": "lumo",
+          "doc": "哔哔啵啵声线：fish 尖亮（大肥鱼）、lumo 低沉（路墨）；见 core/bibi_voice.gd 的 VOICES"
+        },
+        "voiceDetune": {
+          "type": "number",
+          "default": 0,
+          "doc": "整体升降半音，作为个体声线的基准偏移；新链路里叠加在随机 detune 之上"
+        },
+        "voiceGender": {
+          "type": "string",
+          "enum": [
+            "male",
+            "female",
+            "random"
+          ],
+          "default": "random",
+          "doc": "生成时读哪套 VoiceBaseDef：male/female 指定，random 在生成瞬间抽一次并固化"
+        },
+        "voiceBase": {
+          "type": "string",
+          "ref": "VoiceBaseDef",
+          "optional": true,
+          "doc": "显式指定基础声线，覆盖 voiceGender 的自动映射；留空按性别查 gender 字段"
+        },
+        "voiceRandom": {
+          "type": "string",
+          "ref": "VoiceRandomDef",
+          "optional": true,
+          "doc": "显式指定随机参数提供文件；留空取全局第一个 VoiceRandomDef"
+        },
+        "isPrisoner": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "ApparelDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "ApparelDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "slot": {
+          "type": "string",
+          "required": true
+        },
+        "statMods": {
+          "type": "object"
+        },
+        "sprite": {
+          "type": "string"
+        }
+      }
+    },
+    "WeaponDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "WeaponDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "damage": {
+          "type": "number",
+          "required": true
+        },
+        "range": {
+          "type": "number",
+          "default": 0
+        },
+        "recoil": {
+          "type": "number",
+          "default": 0
+        },
+        "ammoType": {
+          "type": "string"
+        }
+      }
+    },
+    "ChipDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "ChipDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "grantsCommand": {
+          "type": "boolean",
+          "required": true
+        },
+        "grantsTrueData": {
+          "type": "boolean",
+          "required": true
+        },
+        "slot": {
+          "type": "string",
+          "default": "neural"
+        }
+      }
+    },
+    "FrameDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "FrameDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "description": {
+          "type": "string",
+          "optional": true,
+          "$note": "i18n key"
+        },
+        "hp": {
+          "type": "number",
+          "required": true
+        },
+        "mass": {
+          "type": "number",
+          "required": true
+        },
+        "buildCost": {
+          "type": "object"
+        }
+      }
+    },
+    "FloorDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "FloorDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "bonusType": {
+          "type": "string",
+          "required": true
+        },
+        "bonusValue": {
+          "type": "number",
+          "required": true
+        },
+        "mass": {
+          "type": "number",
+          "default": 0
+        }
+      }
+    },
+    "WallDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "WallDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "hp": {
+          "type": "number",
+          "required": true
+        },
+        "mass": {
+          "type": "number",
+          "default": 0
+        },
+        "sealIntegrity": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "DoorDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "DoorDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "hp": {
+          "type": "number",
+          "required": true
+        },
+        "mass": {
+          "type": "number",
+          "default": 0
+        },
+        "openCloseTime": {
+          "type": "number",
+          "default": 0.5
+        }
+      }
+    },
+    "RoomFunctionDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "RoomFunctionDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "facilityTriggers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "ref": "StructureDef"
+          }
+        },
+        "priority": {
+          "type": "number",
+          "default": 0
+        }
+      }
+    },
+    "RoomPresetDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "RoomPresetDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "roomFunction": {
+          "type": "string",
+          "ref": "RoomFunctionDef"
+        },
+        "fullWidth": {
+          "type": "boolean",
+          "default": false,
+          "doc": "true = 整宽舱室（横跨船体，放船头或船尾），不进两侧槽位"
+        },
+        "ship_spine": {
+          "type": "boolean",
+          "default": false,
+          "doc": "true = 中央通行脊柱（舰桥走廊）；不占两侧槽位，由布局器单独摆在中心列"
+        },
+        "tier": {
+          "type": "string",
+          "enum": [
+            "front",
+            "mid",
+            "aft"
+          ],
+          "default": "mid",
+          "doc": "纵向偏好：front 靠船头、aft 靠船尾、mid 居中；布局器按此排序后分到两侧槽位"
+        },
+        "priority": {
+          "type": "number",
+          "default": 100,
+          "doc": "同 tier 内的占位顺序，升序"
+        },
+        "alwaysRequired": {
+          "type": "boolean",
+          "default": false,
+          "doc": "敌舰必出，忽略 wealthThreshold"
+        },
+        "wealthThreshold": {
+          "type": "number",
+          "default": 0,
+          "doc": "敌舰财富达到该值才可能出现"
+        },
+        "minHeight": {
+          "type": "number",
+          "default": 3,
+          "doc": "槽位最小高度（格）；宽度由所在侧固定"
+        },
+        "maxHeight": {
+          "type": "number",
+          "default": 5
+        },
+        "fixtures": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "doc": "舱内设施：[{\"def\": StructureDef 名, \"count\": 数量, \"rotation\": 可选}]"
+        }
+      }
+    },
+    "StructureDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "StructureDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "functionHint": {
+          "type": "string",
+          "ref": "RoomFunctionDef",
+          "optional": true
+        },
+        "powerDraw": {
+          "type": "number",
+          "default": 0
+        },
+        "mass": {
+          "type": "number",
+          "default": 0
+        },
+        "pipePorts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "ref": "PipeDef"
+          }
+        },
+        "buildCost": {
+          "type": "object"
+        },
+        "passable": {
+          "type": "boolean",
+          "default": false
+        },
+        "moveSpeedMultiplier": {
+          "type": "number",
+          "default": 1.0
+        },
+        "capacity": {
+          "type": "number",
+          "default": 0
+        },
+        "accessTier": {
+          "type": "string",
+          "enum": [
+            "manual",
+            "auto"
+          ],
+          "optional": true
+        },
+        "networkConnected": {
+          "type": "boolean",
+          "default": false
+        },
+        "useFor": {
+          "type": "number",
+          "default": 0,
+          "doc": "使用一次要多少秒；0 表示不可使用"
+        },
+        "restoreNeeds": {
+          "type": "object",
+          "optional": true,
+          "doc": "使用期间每秒恢复的需求：{NeedDef 名: 每秒增量}，如 {\"Rest\": 0.12}"
+        },
+        "useVerb": {
+          "type": "string",
+          "enum": [
+            "use",
+            "sleep",
+            "operate"
+          ],
+          "default": "use",
+          "doc": "使用时的行为态：use 站立操作、sleep 躺下睡觉、operate 操作台"
+        },
+        "workAmount": {
+          "type": "number",
+          "default": 0
+        },
+        "size": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "default": [
+            1,
+            1
+          ]
+        },
+        "shape": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "optional": true,
+          "doc": "$ = 占据格，其它字符视为空；缺省时按 size 生成实心矩形"
+        },
+        "category": {
+          "type": "string",
+          "ref": "BuildCategoryDef",
+          "optional": true,
+          "doc": "建筑面板归类；缺省落入 BuildCategoryDef.Misc"
+        },
+        "layer": {
+          "type": "string",
+          "enum": [
+            "structure",
+            "wall",
+            "door",
+            "frame"
+          ],
+          "default": "structure",
+          "doc": "建造落地的数据层：structure=设施本体，wall/door/frame 分别写进格子的墙/门/基架字段"
+        },
+        "uiOrder": {
+          "type": "number",
+          "default": 2999,
+          "doc": "同分类内排序，升序；默认 2999 与 RimWorld BuildableDef.uiOrder 同值"
+        }
+      }
+    },
+    "BuildCategoryDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "BuildCategoryDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "order": {
+          "type": "number",
+          "default": 100,
+          "doc": "分类页签顺序，升序；RimWorld DesignationCategoryDef 用降序，此处改为升序便于按 10/20/30 阅读"
+        }
+      }
+    },
+    "WorkTypeDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "WorkTypeDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "naturalPriority": {
+          "type": "number",
+          "default": 100,
+          "doc": "越大越靠前；RimWorld WorkTypeDef.naturalPriority 同义"
+        },
+        "order": {
+          "type": "number",
+          "default": 100
+        }
+      }
+    },
+    "VoiceBaseDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "VoiceBaseDef"
+        },
+        "gender": {
+          "type": "string",
+          "enum": [
+            "male",
+            "female",
+            "other"
+          ],
+          "default": "other",
+          "doc": "基础声线归属性别；male/female 供 Pawn.gender 默认映射，other 供扩种族"
+        },
+        "scale": {
+          "type": "array",
+          "required": true,
+          "items": {
+            "type": "number"
+          },
+          "doc": "MIDI 音阶，决定基础音区"
+        },
+        "formant": {
+          "type": "number",
+          "required": true,
+          "doc": "共振峰倍率，>1 更尖"
+        },
+        "max_dur": {
+          "type": "number",
+          "required": true,
+          "doc": "单字时长上限（秒）"
+        },
+        "hold": {
+          "type": "number",
+          "required": true,
+          "doc": "占空比，实际时长 = min(step×hold, max_dur)"
+        },
+        "chirp": {
+          "type": "number",
+          "required": true,
+          "doc": "字头小滑音（半音）"
+        },
+        "fall": {
+          "type": "number",
+          "required": true,
+          "doc": "句尾默认滑音（半音）"
+        },
+        "gain": {
+          "type": "number",
+          "required": true,
+          "doc": "单字增益"
+        },
+        "step": {
+          "type": "number",
+          "required": true,
+          "doc": "字间隔（秒）"
+        }
+      }
+    },
+    "VoiceRandomDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "VoiceRandomDef"
+        },
+        "gender": {
+          "type": "string",
+          "enum": [
+            "male",
+            "female",
+            "other"
+          ],
+          "default": "other",
+          "doc": "限定适用性别；other = 通用"
+        },
+        "ranges": {
+          "type": "object",
+          "required": true,
+          "doc": "字段名 -> [min, max]；只对基础声线里存在的字段生效，detune 特判为音阶整体偏移"
+        }
+      }
+    },
+    "SpeechLineDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "SpeechLineDef"
+        },
+        "kind": {
+          "type": "string",
+          "ref": "PawnKindDef",
+          "optional": true,
+          "doc": "限定说话者种族；留空表示任何人都会说"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "greet",
+            "idle",
+            "hungry",
+            "tired",
+            "suffocate",
+            "working",
+            "done",
+            "alert"
+          ],
+          "required": true,
+          "doc": "触发情境：选中打招呼 / 闲聊 / 饥饿 / 力竭 / 缺氧 / 施工中 / 完工 / 告警"
+        },
+        "text": {
+          "type": "string",
+          "required": true,
+          "doc": "台词，填 i18n 键；取词时经 Loc.t 解析"
+        },
+        "weight": {
+          "type": "number",
+          "default": 10,
+          "doc": "同一情境内的抽取权重，越大越常说"
+        }
+      }
+    },
+    "HediffDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "HediffDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "triggerNeed": {
+          "type": "string",
+          "ref": "NeedDef",
+          "optional": true
+        },
+        "triggerBelow": {
+          "type": "number",
+          "default": 0,
+          "doc": "对应需求低于该值即施加；无 triggerNeed 时不自动施加"
+        },
+        "efficiency": {
+          "type": "number",
+          "default": 1.0,
+          "doc": "工作效率乘数，抄 RimWorld StatPart 的 factor 段"
+        },
+        "moodOffset": {
+          "type": "number",
+          "default": 0
+        }
+      }
+    },
+    "PipeDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "PipeDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "medium": {
+          "type": "string",
+          "required": true,
+          "enum": [
+            "power",
+            "oxygen",
+            "water",
+            "ammo",
+            "materials"
+          ]
+        },
+        "capacity": {
+          "type": "number",
+          "default": 0
+        },
+        "leakRate": {
+          "type": "number",
+          "default": 0
+        },
+        "explosive": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "MealDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "MealDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "quality": {
+          "type": "string",
+          "required": true,
+          "enum": [
+            "paste",
+            "sloppy",
+            "normal",
+            "fine",
+            "lavish"
+          ]
+        },
+        "forms": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ingredients": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "moodBonus": {
+          "type": "number",
+          "default": 0
+        },
+        "tintWeights": {
+          "type": "object"
+        }
+      }
+    },
+    "NutrientPasteDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "NutrientPasteDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "moodPenalty": {
+          "type": "number",
+          "required": true
+        },
+        "nutrition": {
+          "type": "number",
+          "required": true
+        }
+      }
+    },
+    "EventDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "EventDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "description": {
+          "type": "string",
+          "optional": true,
+          "$note": "i18n key，指向 def.EventDef.<defName>.description"
+        },
+        "messageKey": {
+          "type": "string",
+          "optional": true,
+          "$note": "i18n key，指向事件消息模板（带占位符）"
+        },
+        "category": {
+          "type": "string",
+          "required": true,
+          "enum": [
+            "neutral",
+            "trade",
+            "threat",
+            "nature",
+            "resource"
+          ]
+        },
+        "weight": {
+          "type": "number",
+          "required": true
+        },
+        "minWealth": {
+          "type": "number",
+          "default": 0
+        },
+        "storytellerTags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "ref": "StorytellerDef"
+          }
+        }
+      }
+    },
+    "SectorGenRuleDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "SectorGenRuleDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "weights": {
+          "type": "object",
+          "required": true,
+          "$note": "各类星域内容生成权重"
+        },
+        "emptyChance": {
+          "type": "number",
+          "required": true,
+          "$note": "空域概率"
+        }
+      }
+    },
+    "FactionDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "FactionDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "scale": {
+          "type": "string",
+          "required": true,
+          "enum": [
+            "major",
+            "minor"
+          ]
+        },
+        "policyRoutes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "stationTier": {
+          "type": "string",
+          "default": "standard"
+        },
+        "favorDifficulty": {
+          "type": "number",
+          "default": 1
+        },
+        "reprProbability": {
+          "type": "number",
+          "default": 0,
+          "$note": "小派系基地复现概率"
+        }
+      }
+    },
+    "StorytellerDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "StorytellerDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "rhythmCurve": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "required": true
+        },
+        "eventBias": {
+          "type": "object"
+        },
+        "intensityMultiplier": {
+          "type": "number",
+          "default": 1
+        }
+      }
+    },
+    "ShipGenRuleDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "ShipGenRuleDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "requiredRooms": {
+          "type": "array",
+          "required": true,
+          "items": {
+            "type": "string",
+            "ref": "RoomFunctionDef"
+          }
+        },
+        "scale": {
+          "type": "string",
+          "enum": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        "connectivityRule": {
+          "type": "string",
+          "default": "bridge"
+        },
+        "adjectiveTone": {
+          "type": "string",
+          "enum": [
+            "positive",
+            "negative",
+            "neutral",
+            "any"
+          ],
+          "default": "any",
+          "$note": "生成时抽 ship 域形容词的 tone 约束；系数反馈到财富/装备预算"
+        },
+        "wealthBase": {
+          "type": "number",
+          "optional": true,
+          "$note": "scale 基准财富；缺省用 scale 内置值"
+        },
+        "equipmentBase": {
+          "type": "number",
+          "optional": true,
+          "$note": "scale 基准装备槽；缺省用 scale 内置值"
+        }
+      }
+    },
+    "FireProgramDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "FireProgramDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "timeline": {
+          "type": "array",
+          "required": true,
+          "items": {
+            "type": "object"
+          },
+          "$note": "时间轴动作块：t/action/target"
+        }
+      }
+    },
+    "SalvageDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "SalvageDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "salvageWindow": {
+          "type": "number",
+          "required": true
+        },
+        "driftSpeed": {
+          "type": "number",
+          "required": true
+        },
+        "boundaryDestroy": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "ItemDef": {
+      "$doc": "全船可堆叠物资：资源列显示与建造造价的键都指向它",
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "ItemDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "color": {
+          "type": "string",
+          "required": true
+        },
+        "order": {
+          "type": "number",
+          "default": 100
+        },
+        "stackLimit": {
+          "type": "number",
+          "default": 75
+        }
+      }
+    }
+  }
+}

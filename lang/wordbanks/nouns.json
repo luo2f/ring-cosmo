@@ -1,0 +1,20 @@
+{
+  "$meta": { "file": "nouns", "pos": "名词", "prefix": "名词" },
+  "words": [
+    { "id": "n_ship_freighter", "term": "货船", "domain": "ship", "tone": "neutral", "intensity": 1 },
+    { "id": "n_ship_raider", "term": "掠夺艇", "domain": "ship", "tone": "negative", "intensity": 2 },
+    { "id": "n_ship_merchant", "term": "商船", "domain": "ship", "tone": "positive", "intensity": 1 },
+    { "id": "n_ship_derelict", "term": "废船", "domain": "ship", "tone": "negative", "intensity": 2 },
+    { "id": "n_ship_flagship", "term": "旗舰", "domain": "ship", "tone": "positive", "intensity": 3 },
+    { "id": "n_ship_vessel", "term": "舰船", "domain": "ship", "tone": "neutral", "intensity": 1 },
+    { "id": "n_person_captain", "term": "船长", "domain": "person", "tone": "neutral", "intensity": 1 },
+    { "id": "n_person_engineer", "term": "工程师", "domain": "person", "tone": "neutral", "intensity": 1 },
+    { "id": "n_person_refugee", "term": "难民", "domain": "person", "tone": "negative", "intensity": 2 },
+    { "id": "n_person_trader", "term": "商人", "domain": "person", "tone": "neutral", "intensity": 1 },
+    { "id": "n_person_survivor", "term": "幸存者", "domain": "person", "tone": "positive", "intensity": 2 },
+    { "id": "n_place_asteroid", "term": "小行星带", "domain": "place", "tone": "neutral", "intensity": 1 },
+    { "id": "n_place_wreckfield", "term": "残骸场", "domain": "place", "tone": "negative", "intensity": 2 },
+    { "id": "n_place_station", "term": "空间站", "domain": "place", "tone": "neutral", "intensity": 1 },
+    { "id": "n_place_deepspace", "term": "深空", "domain": "place", "tone": "neutral", "intensity": 2 }
+  ]
+}

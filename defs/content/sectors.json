@@ -1,0 +1,32 @@
+[
+  {
+    "def_type": "SectorGenRuleDef",
+    "defName": "StandardSector",
+    "label": "def.SectorGenRuleDef.StandardSector.label",
+    "weights": {
+      "empty": 50,
+      "asteroid": 15,
+      "station": 8,
+      "ship": 7,
+      "debris": 10,
+      "planet_occupied": 5,
+      "planet_destroyed": 3,
+      "star_system": 2
+    },
+    "emptyChance": 0.5
+  },
+  {
+    "def_type": "SectorGenRuleDef",
+    "defName": "DeepSpaceSector",
+    "label": "def.SectorGenRuleDef.DeepSpaceSector.label",
+    "weights": {
+      "empty": 75,
+      "asteroid": 8,
+      "debris": 8,
+      "star_system": 5,
+      "station": 2,
+      "ship": 2
+    },
+    "emptyChance": 0.75
+  }
+]

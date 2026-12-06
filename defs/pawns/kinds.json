@@ -1,0 +1,84 @@
+[
+  {
+    "def_type": "PawnKindDef",
+    "defName": "CrewChipped",
+    "label": "def.PawnKindDef.CrewChipped.label",
+    "race": "Human",
+    "traits": [
+      "Craftsman"
+    ],
+    "abilities": {
+      "Construction": 12,
+      "Crafting": 11
+    },
+    "gear": [
+      "CrewUniform",
+      "CommandChip"
+    ],
+    "chipped": true,
+    "voice": "fish",
+    "voiceDetune": 0,
+    "voiceGender": "male",
+    "voiceRandom": "HumanVoiceRandom"
+  },
+  {
+    "def_type": "PawnKindDef",
+    "defName": "CrewFree",
+    "label": "def.PawnKindDef.CrewFree.label",
+    "race": "Human",
+    "traits": [
+      "Humble"
+    ],
+    "abilities": {
+      "Strength": 11,
+      "Toughness": 12
+    },
+    "gear": [
+      "CrewUniform"
+    ],
+    "chipped": false,
+    "voice": "lumo",
+    "voiceDetune": 0,
+    "voiceGender": "female",
+    "voiceRandom": "HumanVoiceRandom"
+  },
+  {
+    "def_type": "PawnKindDef",
+    "defName": "Raider",
+    "label": "def.PawnKindDef.Raider.label",
+    "race": "Human",
+    "traits": [
+      "Brave",
+      "Arrogant"
+    ],
+    "abilities": {
+      "Strength": 13,
+      "Toughness": 14
+    },
+    "gear": [
+      "ServiceRifle"
+    ],
+    "chipped": false,
+    "voice": "lumo",
+    "voiceDetune": -2,
+    "voiceGender": "male",
+    "voiceRandom": "HumanVoiceRandom"
+  },
+  {
+    "def_type": "PawnKindDef",
+    "defName": "Prisoner",
+    "label": "def.PawnKindDef.Prisoner.label",
+    "race": "Human",
+    "traits": [
+      "Cowardly"
+    ],
+    "abilities": {},
+    "gear": [],
+    "chipped": false,
+    "isPrisoner": true,
+    "voice": "lumo",
+    "voiceDetune": -3,
+    "voiceGender": "random",
+    "voiceRandom": "HumanVoiceRandom"
+  }
+]

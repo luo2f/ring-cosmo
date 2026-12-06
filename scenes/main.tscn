@@ -1,0 +1,14 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/main.gd" id="1_main"]
+
+[node name="Main" type="Node"]
+script = ExtResource("1_main")
+
+[node name="DecisionLog" type="Label" parent="."]
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 720.0
+offset_bottom = 180.0
+text = "RingCosmo · 自检"
+autowrap_mode = 3

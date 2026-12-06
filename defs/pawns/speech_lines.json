@@ -1,0 +1,132 @@
+[
+  {
+    "def_type": "SpeechLineDef",
+    "defName": "GreetChipped1",
+    "category": "greet",
+    "text": "speech.greet.chipped1",
+    "weight": 10,
+    "kind": "CrewChipped"
+  },
+  {
+    "def_type": "SpeechLineDef",
+    "defName": "GreetChipped2",
+    "category": "greet",
+    "text": "speech.greet.chipped2",
+    "weight": 8,
+    "kind": "CrewChipped"
+  },
+  {
+    "def_type": "SpeechLineDef",
+    "defName": "GreetFree1",
+    "category": "greet",
+    "text": "speech.greet.free1",
+    "weight": 10,
+    "kind": "CrewFree"
+  },
+  {
+    "def_type": "SpeechLineDef",
+    "defName": "GreetFree2",
+    "category": "greet",
+    "text": "speech.greet.free2",
+    "weight": 8,
+    "kind": "CrewFree"
+  },
+  {
+    "def_type": "SpeechLineDef",
+    "defName": "Idle1",
+    "category": "idle",
+    "text": "speech.idle.1",
+    "weight": 10
+  },
+  {
+    "def_type": "SpeechLineDef",
+    "defName": "Idle2",
+    "category": "idle",
+    "text": "speech.idle.2",
+    "weight": 8
+  },
+  {
+    "def_type": "SpeechLineDef",
+    "defName": "Idle3",
+    "category": "idle",
+    "text": "speech.idle.3",
+    "weight": 6
+  },
+  {
+    "def_type": "SpeechLineDef",
+    "defName": "Hungry1",
+    "category": "hungry",
+    "text": "speech.hungry.1",
+    "weight": 10
+  },
+  {
+    "def_type": "SpeechLineDef",
+    "defName": "Hungry2",
+    "category": "hungry",
+    "text": "speech.hungry.2",
+    "weight": 8
+  },
+  {
+    "def_type": "SpeechLineDef",
+    "defName": "Tired1",
+    "category": "tired",
+    "text": "speech.tired.1",
+    "weight": 10
+  },
+  {
+    "def_type": "SpeechLineDef",
+    "defName": "Suffocate1",
+    "category": "suffocate",
+    "text": "speech.suffocate.1",
+    "weight": 10
+  },
+  {
+    "def_type": "SpeechLineDef",
+    "defName": "Suffocate2",
+    "category": "suffocate",
+    "text": "speech.suffocate.2",
+    "weight": 8
+  },
+  {
+    "def_type": "SpeechLineDef",
+    "defName": "Working1",
+    "category": "working",
+    "text": "speech.working.1",
+    "weight": 10
+  },
+  {
+    "def_type": "SpeechLineDef",
+    "defName": "Working2",
+    "category": "working",
+    "text": "speech.working.2",
+    "weight": 8
+  },
+  {
+    "def_type": "SpeechLineDef",
+    "defName": "Done1",
+    "category": "done",
+    "text": "speech.done.1",
+    "weight": 10
+  },
+  {
+    "def_type": "SpeechLineDef",
+    "defName": "Done2",
+    "category": "done",
+    "text": "speech.done.2",
+    "weight": 8
+  },
+  {
+    "def_type": "SpeechLineDef",
+    "defName": "Alert1",
+    "category": "alert",
+    "text": "speech.alert.1",
+    "weight": 10
+  },
+  {
+    "def_type": "SpeechLineDef",
+    "defName": "Alert2",
+    "category": "alert",
+    "text": "speech.alert.2",
+    "weight": 8
+  }
+]

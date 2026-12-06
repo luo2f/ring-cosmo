@@ -1,0 +1,34 @@
+[
+  {
+    "def_type": "ItemDef",
+    "defName": "materials",
+    "label": "def.ItemDef.materials.label",
+    "color": "#9EA7B2",
+    "order": 10,
+    "stackLimit": 75
+  },
+  {
+    "def_type": "ItemDef",
+    "defName": "steel",
+    "label": "def.ItemDef.steel.label",
+    "color": "#85B8E0",
+    "order": 20,
+    "stackLimit": 75
+  },
+  {
+    "def_type": "ItemDef",
+    "defName": "components",
+    "label": "def.ItemDef.components.label",
+    "color": "#E0AE6B",
+    "order": 30,
+    "stackLimit": 50
+  },
+  {
+    "def_type": "ItemDef",
+    "defName": "fuel",
+    "label": "def.ItemDef.fuel.label",
+    "color": "#DB7A61",
+    "order": 40,
+    "stackLimit": 50
+  }
+]

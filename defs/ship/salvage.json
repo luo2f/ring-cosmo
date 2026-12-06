@@ -1,0 +1,10 @@
+[
+  {
+    "def_type": "SalvageDef",
+    "defName": "DriftingDebris",
+    "label": "def.SalvageDef.DriftingDebris.label",
+    "salvageWindow": 120,
+    "driftSpeed": 0.8,
+    "boundaryDestroy": true
+  }
+]

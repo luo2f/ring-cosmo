@@ -1,0 +1,20 @@
+{
+  "$meta": { "file": "adjectives", "pos": "形容词", "prefix": "形容词" },
+  "words": [
+    { "id": "a_ship_rusted", "term": "锈蚀的", "domain": "ship", "tone": "negative", "intensity": 2, "wealthMultiplier": 0.55, "equipmentMultiplier": 0.6 },
+    { "id": "a_ship_battered", "term": "破旧的", "domain": "ship", "tone": "negative", "intensity": 2, "wealthMultiplier": 0.65, "equipmentMultiplier": 0.7 },
+    { "id": "a_ship_sleek", "term": "流线型的", "domain": "ship", "tone": "positive", "intensity": 2, "wealthMultiplier": 1.35, "equipmentMultiplier": 1.2 },
+    { "id": "a_ship_armored", "term": "重甲武装的", "domain": "ship", "tone": "neutral", "intensity": 3, "wealthMultiplier": 1.5, "equipmentMultiplier": 1.6 },
+    { "id": "a_ship_modified", "term": "改装过的", "domain": "ship", "tone": "neutral", "intensity": 1, "wealthMultiplier": 1.1, "equipmentMultiplier": 1.15 },
+    { "id": "a_ship_gutted", "term": "内部被掏空的", "domain": "ship", "tone": "negative", "intensity": 3, "wealthMultiplier": 0.3, "equipmentMultiplier": 0.25 },
+    { "id": "a_person_haggard", "term": "憔悴的", "domain": "person", "tone": "negative", "intensity": 2 },
+    { "id": "a_person_stoic", "term": "坚毅的", "domain": "person", "tone": "positive", "intensity": 2 },
+    { "id": "a_person_jittery", "term": "神经质的", "domain": "person", "tone": "negative", "intensity": 2 },
+    { "id": "a_person_veteran", "term": "老练的", "domain": "person", "tone": "positive", "intensity": 2 },
+    { "id": "a_object_damaged", "term": "受损的", "domain": "object", "tone": "negative", "intensity": 2 },
+    { "id": "a_object_pristine", "term": "完好的", "domain": "object", "tone": "positive", "intensity": 1 },
+    { "id": "a_place_desolate", "term": "荒凉的", "domain": "place", "tone": "negative", "intensity": 2 },
+    { "id": "a_place_bustling", "term": "繁忙的", "domain": "place", "tone": "positive", "intensity": 2 },
+    { "id": "a_general_mysterious", "term": "神秘的", "domain": "general", "tone": "neutral", "intensity": 2 }
+  ]
+}

@@ -1,0 +1,53 @@
+[
+  {
+    "def_type": "StorytellerDef",
+    "defName": "Steady",
+    "label": "def.StorytellerDef.Steady.label",
+    "rhythmCurve": [
+      0.2,
+      0.3,
+      0.6,
+      0.9,
+      0.5
+    ],
+    "eventBias": {
+      "neutral": 1.4,
+      "threat": 0.8
+    },
+    "intensityMultiplier": 0.9
+  },
+  {
+    "def_type": "StorytellerDef",
+    "defName": "Dramatic",
+    "label": "def.StorytellerDef.Dramatic.label",
+    "rhythmCurve": [
+      0.1,
+      0.4,
+      0.5,
+      1.0,
+      0.7
+    ],
+    "eventBias": {
+      "trade": 0.9,
+      "threat": 1.3
+    },
+    "intensityMultiplier": 1.1
+  },
+  {
+    "def_type": "StorytellerDef",
+    "defName": "Chaotic",
+    "label": "def.StorytellerDef.Chaotic.label",
+    "rhythmCurve": [
+      0.6,
+      0.8,
+      0.4,
+      1.0,
+      0.9
+    ],
+    "eventBias": {
+      "nature": 1.5,
+      "threat": 1.2
+    },
+    "intensityMultiplier": 1.3
+  }
+]

@@ -1,0 +1,47 @@
+[
+  {
+    "def_type": "PipeDef",
+    "defName": "PowerCable",
+    "label": "def.PipeDef.PowerCable.label",
+    "medium": "power",
+    "capacity": 50,
+    "leakRate": 0,
+    "explosive": false
+  },
+  {
+    "def_type": "PipeDef",
+    "defName": "OxygenPipe",
+    "label": "def.PipeDef.OxygenPipe.label",
+    "medium": "oxygen",
+    "capacity": 30,
+    "leakRate": 0.5,
+    "explosive": false
+  },
+  {
+    "def_type": "PipeDef",
+    "defName": "WaterPipe",
+    "label": "def.PipeDef.WaterPipe.label",
+    "medium": "water",
+    "capacity": 30,
+    "leakRate": 0.4,
+    "explosive": false
+  },
+  {
+    "def_type": "PipeDef",
+    "defName": "AmmoLine",
+    "label": "def.PipeDef.AmmoLine.label",
+    "medium": "ammo",
+    "capacity": 20,
+    "leakRate": 0,
+    "explosive": true
+  },
+  {
+    "def_type": "PipeDef",
+    "defName": "MaterialConveyor",
+    "label": "def.PipeDef.MaterialConveyor.label",
+    "medium": "materials",
+    "capacity": 40,
+    "leakRate": 0,
+    "explosive": false
+  }
+]

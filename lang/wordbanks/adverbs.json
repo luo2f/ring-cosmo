@@ -1,0 +1,17 @@
+{
+  "$meta": { "file": "adverbs", "pos": "副词", "prefix": "副词" },
+  "words": [
+    { "id": "adv_slowly", "term": "缓慢地", "domain": "general", "tone": "neutral", "intensity": 1 },
+    { "id": "adv_swiftly", "term": "迅速地", "domain": "general", "tone": "positive", "intensity": 2 },
+    { "id": "adv_sneakily", "term": "鬼鬼祟祟地", "domain": "general", "tone": "negative", "intensity": 2 },
+    { "id": "adv_aggressively", "term": "咄咄逼人地", "domain": "general", "tone": "negative", "intensity": 3 },
+    { "id": "adv_cautiously", "term": "小心翼翼地", "domain": "general", "tone": "neutral", "intensity": 2 },
+    { "id": "adv_steadily", "term": "稳步地", "domain": "general", "tone": "positive", "intensity": 1 },
+    { "id": "adv_erratically", "term": "摇摇晃晃地", "domain": "general", "tone": "negative", "intensity": 2 },
+    { "id": "adv_silently", "term": "悄无声息地", "domain": "general", "tone": "neutral", "intensity": 2 },
+    { "id": "adv_bravely", "term": "英勇地", "domain": "person", "tone": "positive", "intensity": 3 },
+    { "id": "adv_timidly", "term": "畏缩地", "domain": "person", "tone": "negative", "intensity": 2 },
+    { "id": "adv_relentlessly", "term": "不屈不挠地", "domain": "person", "tone": "positive", "intensity": 3 },
+    { "id": "adv_chaotically", "term": "混乱地", "domain": "event", "tone": "negative", "intensity": 3 }
+  ]
+}

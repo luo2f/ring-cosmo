@@ -1,0 +1,23 @@
+# ---- Godot 4 生成缓存（首次打开自动重建）----
+.godot/
+
+# `.import` 与 `.gd.uid` 必须提交：贴图引用与脚本 UID 依赖它们，勿加入本文件。
+
+# ---- 构建产物（README_AI §4.8 标注不手改、不入库）----
+build/
+
+# ---- 运行时临时输出 ----
+_*.log
+_debug/
+_screenshots/
+/*.png
+*.tmp
+
+# ---- 导出配置 ----
+export_presets.cfg
+
+# ---- 操作系统与编辑器杂项 ----
+Thumbs.db
+.DS_Store
+*.swp
+*~
