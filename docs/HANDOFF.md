@@ -175,7 +175,7 @@ Git 使用见 §9；Godot 编辑器内哪些关联能看懂、哪些无法实现
 | 分支 | `main`；首次提交为基线，未配置远端 |
 | 提交身份 | `Chaos_Florence` <38845163+luo2f@users.noreply.github.com>（全局配置） |
 | 排除 | `.godot/`（18 MB 导入缓存）、`build/`（Def→`.tres` 构建产物）、`_*.log`、`_debug/`、`_screenshots/`、`/*.png` 临时截图、`export_presets.cfg` |
-| 必须提交 | `project.godot`、93 个 `.gd`、9 个 `.tscn`、44 个 JSON、150 张 `.png` 资源、`.import`、`.gd.uid`、15 篇 `.md` |
+| 必须提交（入库实测 578 个文件） | `project.godot`、91 个 `.gd`（不含 `build/godot/` 下 2 个构建产物）、9 个 `.tscn`、43 个 JSON、150 张 `.png`、150 个 `.import`、94 个 `.gd.uid`、20 篇 `.md` |
 | 工程外不入库 | `RingCosmo/_docs_archive/`、`_ref-*`、外层 `_source` 与 `_screenshots/` |
 
 常用命令（工作目录 = 仓库根）：
@@ -191,6 +191,7 @@ Git 使用见 §9；Godot 编辑器内哪些关联能看懂、哪些无法实现
 2. `build/` 是生成物，`README_AI.md` §4.8 标注不手改；不直接编辑其中文件。
 3. 归档目录在工程外，不受版本控制；合并/删除文档的可逆方式为「从 `_docs_archive/` 移回原绝对路径」。
 4. 提交说明按 skill §3.5：一句一事、祈使句、不写过程与评价。
+5. 本机 `core.autocrlf=true`：checkout 时文本文件转 CRLF；如需全库统一 LF，另加 `.gitattributes`（本轮未做，避免扩大范围）。
 
 ---
 
@@ -207,6 +208,8 @@ Git 使用见 §9；Godot 编辑器内哪些关联能看懂、哪些无法实现
 | 手段 | 落点 | 编辑器内效果 |
 |---|---|---|
 | `class_name` | 88 / 93 个脚本 | 跳转定义、查找引用、自动补全、类型检查 |
+
+口径：88 / 93 为工程内全部 `.gd`（含 `build/godot/` 2 个构建产物）。clone 后 `build/` 不入库，实际 91 个脚本中 87 个有 `class_name`；未注册的 4 个为 autoload 脚本（`Voice`、`GameSettings`、`DebugLog`、`ShotOnArg`），避免与单例名冲突。
 | `##` 文档注释 | 93 / 93 个脚本 | 鼠标悬停提示、脚本编辑器类参考 |
 | 〔关联导览〕注释块 | 9 个入口脚本头部 | 悬停即见「读取 → 产出 → 调用方 → 扩展点」 |
 | `.tscn` + `ExtResource` | 9 个场景 | 场景树可视化节点结构与脚本挂载 |
