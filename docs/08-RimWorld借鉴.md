@@ -138,7 +138,7 @@ ilspycmd -l c Assembly-CSharp.dll            # 列 15200 个类型
 | Unity IMGUI（`GUI.*` / `Widgets.*` / `Listing_Standard`） | 引擎与绘制模型不同，Godot 用 `Control` + `draw_*` |
 | `ContentFinder` / `ModContentPack` 资源路径 | 本项目贴图走 `res://art/` 直读 |
 | DefInjection / PatchOperation | 本项目 Mod 扫描未实现，只有接口 |
-| `PawnRenderTree`（分部件渲染树） | 已部分借鉴：`PawnViewLayers` 读配置按 z 序分层绘制（头/发前后/身体/预留饰品装备），各部位独立；见本篇 §7–§9 与 `assets/config/pawn/rimworld.json`。未抄其动态节点树与条件层 |
+| `PawnRenderTree`（分部件渲染树） | 已部分借鉴：`PawnViewLayers` 读配置按 z 序分层绘制（头/发前后/身体/预留饰品装备），各部位独立；见本篇 §7–§9 与 `assets/config/pawn/default.json`。未抄其动态节点树与条件层 |
 | 地形/屋顶/温度/光照 | 超出 Demo 范围 |
 | `ThinkTree` 决策树 | 现在需求→任务是一层 if，没有多层决策需求 |
 

@@ -758,11 +758,11 @@ func _ready() -> void:
 	else:
 		print("[M0] 三阶段帧自检：0.25s @ %.0fHz → %d tick，%d 次阶段调用" % [Simulation.DEFAULT_TICK_HZ, steps, _tick_marker])
 
-	# ---- 默认视图：RimWorld 式分层小人（配置驱动）----
+	# ---- 默认视图：default 式分层小人（配置驱动 + 鼠族贴图）----
 	var layers_view := PawnViewLayers.new()
 	add_child(layers_view)
-	if not layers_view.load_style("rimworld"):
-		push_error("[PawnViewLayers] rimworld 外观配置加载失败")
+	if not layers_view.load_style("default"):
+		push_error("[PawnViewLayers] default 外观配置加载失败")
 		passed = false
 	layers_view.bind(chipped)
 	if layers_view.pawn != chipped:
@@ -777,7 +777,7 @@ func _ready() -> void:
 	if not layers_view._suit.is_equal_approx(PawnViewLayers.SUIT_CHIPPED):
 		push_error("[PawnViewLayers] 芯片乘员未取到制服色")
 		passed = false
-	print("[PawnViewLayers] RimWorld 分层视图就绪：style=%s，%d 层（发前后/身体/预留饰品装备），走路-待机-工作三态" % [layers_view.style, layers_view._parts.size()])
+	print("[PawnViewLayers] default 分层视图就绪：style=%s，%d 层（鼠族贴图头身/预留饰品装备），走路-待机-工作三态" % [layers_view.style, layers_view._parts.size()])
 
 	if passed:
 		print("M0_SMOKE_PASS")

@@ -1,0 +1,5 @@
+[gd_scene format=3 uid="uid://0kssfrkxlpx3"]
+
+[node name="PawnRig" type="Node2D" unique_id=342100920]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1917914781]

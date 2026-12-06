@@ -1,0 +1,67 @@
+{
+  "style": "default",
+  "doc": "RingCosmo default pawn：Ratkin 原图 + Nals 式分层面部。身体用 Naked_Thin 三向；头底图 Heads_Blank 两变体×男女×三向；五官层与头图同坐标同 rect 叠加。按 pawn.gender 选 Male/Female 目录、mood 映射情绪、状态驱动眨眼。无四肢，双手为两个肤色圆。参数参考 Nals FaceAdjustmentDef 与 ratkin RatkinAdjustment。",
+  "geometry": {
+    "draw_scale": 1.15,
+    "pivot_offset_y": 12.6,
+    "body_tex_size": 42.0,
+    "body_tex_y": 24.0,
+    "head_tex_size": 34.0,
+    "head_tex_y": 12.0,
+    "face_scale": 1.55,
+    "offset_east": -0.01,
+    "offset_west": 0.01,
+    "hand_r": 1.9,
+    "hand_spread": 4.9,
+    "hand_y": 11.0,
+    "hand_swing": 1.8,
+    "shadow_y": 12.5
+  },
+  "face": {
+    "root": "res://art/placeholders/pawn_ratkin/face/",
+    "head_variants": ["Ratkinhead", "RatkinheadPointy"],
+    "layers": [
+      { "id": "emotion", "z": 5, "tpl": "Emotions/Normal/{gender}/{shape}_{dir}.png", "shapes": ["cheerful", "gloomy"], "north": true },
+      { "id": "eyes", "z": 10, "tpl": "Eyes/Normal/{gender}/{shape}_{dir}.png", "shapes": ["normal", "wink"], "north": false },
+      { "id": "lids", "z": 15, "tpl": "Lids/Normal/{gender}/{shape}_{dir}.png", "shapes": ["normal_cover", "half_cover_cover", "close_cover"], "north": false },
+      { "id": "brows", "z": 20, "tpl": "Brows/Normal/{gender}/{shape}_{dir}.png", "shapes": ["normal", "flat", "angled", "s-shaped"], "north": false },
+      { "id": "mouth", "z": 25, "tpl": "Mouth/Normal/{gender}/{shape}_{dir}.png", "shapes": ["normal", "open", "sad", "smile", "tight"], "north": false }
+    ]
+  },
+  "animation": {
+    "blink": {
+      "frames": [
+        { "duration": 3, "lid": "normal_cover", "brow_dy": -0.3 },
+        { "duration": 1, "lid": "half_cover_cover", "brow_dy": -0.6 },
+        { "duration": 9, "lid": "close_cover", "brow_dy": -1.0, "disable_eyes": true },
+        { "duration": 2, "lid": "half_cover_cover", "brow_dy": -0.6 },
+        { "duration": 3, "lid": "normal_cover", "brow_dy": -0.3 }
+      ],
+      "interval_min": 2.5,
+      "interval_max": 8.0,
+      "idle_only": true
+    },
+    "mood": {
+      "cheerful": { "min": 0.80, "max": 1.00, "emotion": "cheerful", "mouth": "smile", "brow": "normal" },
+      "gloomy": { "min": 0.40, "max": 0.60, "brow": "s-shaped" },
+      "hopeless": { "min": 0.00, "max": 0.25, "emotion": "gloomy", "brow": "s-shaped", "lid": "half_cover_cover", "mouth": "sad" }
+    },
+    "work": { "mouth": "tight", "brow": "angled" },
+    "sleep": { "eyes": "wink", "lid": "close_cover", "mouth": "normal" }
+  },
+  "palette": {
+    "skin": ["#fad0ab", "#ebba91", "#c9946f", "#996b4f"]
+  },
+  "parts": [
+    { "id": "shadow", "shape": "shadow", "z": 0, "enabled": true },
+    { "id": "body_base", "shape": "body", "z": 20, "enabled": true },
+    { "id": "hands", "shape": "hands", "z": 30, "enabled": true },
+    { "id": "head", "shape": "head", "z": 40, "enabled": true },
+    { "id": "face_emotion", "shape": "face_emotion", "z": 45, "enabled": true },
+    { "id": "face_eyes", "shape": "face_eyes", "z": 50, "enabled": true },
+    { "id": "face_lids", "shape": "face_lids", "z": 55, "enabled": true },
+    { "id": "face_brows", "shape": "face_brows", "z": 60, "enabled": true },
+    { "id": "face_mouth", "shape": "face_mouth", "z": 65, "enabled": true },
+    { "id": "chip_light", "shape": "chip", "z": 95, "enabled": true, "requires": "has_chip" }
+  ]
+}

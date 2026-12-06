@@ -1,0 +1,36 @@
+[gd_scene format=3 uid="uid://rcpdq00svo1m"]
+
+[ext_resource type="Texture2D" uid="uid://co4uwkegmqben" path="res://art/placeholders/pawn_ratkin/body/Naked_Thin_south.png" id="1_n30wy"]
+[ext_resource type="Texture2D" uid="uid://dqls2rfg6dv7n" path="res://art/placeholders/pawn_ratkin/face/Heads_Blank/RatkinheadPointy/Male/normal_south.png" id="2_3e5kb"]
+[ext_resource type="Texture2D" uid="uid://csj6uf34f6foa" path="res://art/placeholders/pawn_ratkin/body/Naked_Thin_north.png" id="3_s8gxs"]
+[ext_resource type="Texture2D" uid="uid://3lt260ob3r84" path="res://art/placeholders/pawn_ratkin/face/Heads_Blank/RatkinheadPointy/Male/normal_north.png" id="4_ww1uf"]
+[ext_resource type="Texture2D" uid="uid://ci3dqi54v1j2h" path="res://art/placeholders/pawn_ratkin/body/Naked_Thin_east.png" id="5_xec5r"]
+[ext_resource type="Texture2D" uid="uid://b8ims6eg1dmw4" path="res://art/placeholders/pawn_ratkin/face/Heads_Blank/RatkinheadPointy/Male/normal_east.png" id="6_mrveb"]
+
+[node name="PawnRig" type="Node2D" unique_id=2067265287]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1541351291]
+
+[node name="Naked_Thin_north" type="Sprite2D" parent="." unique_id=575512611]
+texture = ExtResource("3_s8gxs")
+
+[node name="normal_north" type="Sprite2D" parent="Naked_Thin_north" unique_id=1855473500]
+position = Vector2(0, -60.000004)
+scale = Vector2(0.4296875, 0.42968753)
+texture = ExtResource("4_ww1uf")
+
+[node name="Naked_Thin_south" type="Sprite2D" parent="." unique_id=1023329680]
+texture = ExtResource("1_n30wy")
+
+[node name="normal_south" type="Sprite2D" parent="Naked_Thin_south" unique_id=1366520828]
+position = Vector2(0, -60.000004)
+scale = Vector2(0.46875, 0.46875)
+texture = ExtResource("2_3e5kb")
+
+[node name="Naked_Thin_east" type="Sprite2D" parent="." unique_id=959941691]
+texture = ExtResource("5_xec5r")
+
+[node name="normal_east" type="Sprite2D" parent="Naked_Thin_east" unique_id=764197619]
+position = Vector2(5.9999995, -54)
+scale = Vector2(0.43359378, 0.43359378)
+texture = ExtResource("6_mrveb")

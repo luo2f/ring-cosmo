@@ -136,7 +136,7 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `bibi_voice.gd` | 哔哔啵啵语音合成（移植自 bibibobo，MIT）：`synth` 出采样、`to_stream` 出 `AudioStreamWAV`、`text_hash` / `syllables` 工具；纯静态，不碰节点 |
 | `voice_player.gd` | 语音播放（autoload `Voice`）：3 个 `AudioStreamPlayer2D` 池、128 条合成缓存、同人打断、1.5 s 同句去重、距离衰减、总开关 |
 | `voice_profile.gd` | 声线档案：读 `VoiceBaseDef` 男/女基础 + `VoiceRandomDef` 随机范围，在 `Pawn.create()` 时采样并固化到实例；种子可复现；旧 `voice`/`voiceDetune` 保留回退 |
-| `game_settings.gd` | 运行时设置（autoload `GameSettings`）：`user://settings.cfg` 持久化；详细日志 / 布局转储 / 写文件三项；`--verbose` / `--no-verbose` 只改本次运行 |
+| `game_settings.gd` | 运行时设置（autoload `GameSettings`）：`user://settings.cfg` 持久化；debug（详细日志 / 布局转储 / 写文件）、audio（语音）、display（窗口模式 windowed/fullscreen/borderless，`apply_display_mode()` 启动与切换时应用）；`--verbose` / `--no-verbose` 只改本次运行 |
 | `debug_log.gd` | 调试日志（autoload `DebugLog`）：info 恒输出、detail 仅详细模式；详细模式写 `user://logs/run_*.log`；`dump_world()` 一次输出环境 / Def 统计 / 布局 ASCII / 舱室表 / 设施落位 / 敌舰抽样 |
 | `loc.gd` | 运行时本地化：`lang/zh_CN.json` 读成字典（Godot 翻译文件只认 csv/po/mo/translation，json 需自查）；`Loc.t(key)`、`Loc.def_label(defName, db)` |
 
@@ -194,7 +194,7 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 |---|---|
 | `ship_view.gd` | 船体渲染入口：基架 31 变体（`_frame_tile_name` 对齐 `tools/autotile.py`）、地板平铺、墙 16 邻接、门自动定向、设施按形状画斜线填充 + 只在外沿描边（第二趟绘制） |
 | `pipe_view.gd` | 管线覆盖层，默认隐藏，P 键切换；按邻接掩码取 `art/placeholders/pipe/<Def>/mask_N.png` |
-| `pawn_view_layers.gd` | 启用中的 RimWorld 式分层小人 `PawnViewLayers`：读 `assets/config/pawn/<style>.json`（默认 `rimworld`）按 z 序分层绘制；头/身体各部位独立，预留饰品/装备层；三态动画、朝向、制服配色、位置平滑 |
+| `pawn_view_layers.gd` | 启用中的分层小人 `PawnViewLayers`：读 `assets/config/pawn/<style>.json`（默认 `default`）按 z 序分层绘制；鼠族原图（`art/placeholders/pawn_ratkin/` 431 张）+ Nals 式分层面部（眨眼/mood 情绪/状态映射五官形状），无四肢、双手两圆，west 全局镜像；sleep/nap 程序化姿态；位置平滑 |
 | `select_view.gd` | 选择与指令：点选（单位 > 设施 > 墙）、拖动框选、右键下令、选框与选中环；只发 `selection_changed`，文字汇报归 `info_panel.gd`；建造期 `enabled=false` 让位；抬起事件仅在收到过按下时才结算，免得「UI 上按下、世界里松开」清掉选中 |
 | `info_panel.gd` | 左下选中信息面板：自下而上为摘要面板、维度按钮行（属性/状态/心情/健康/装备）、按钮上方的详情弹框；单 Pawn 才出按钮，无选中整体隐藏；主面板与弹框 `mouse_filter=STOP`，点它不掉选中 |
 | `build_panel.gd` | 建筑面板（Architect）：左侧 2 列文字分类网格（`BuildCategoryDef` 按 order）+ 底栏上方横排设施卡（上图下名，按 `uiOrder` 排），全部贴底栏上沿；**卡条最左两张常驻命令卡**「取消」「拆除」（`command_picked` 信号，任何分类下都在）；悬停弹信息小窗（名称/工作量/占地/功能/电力/质量/管线/通行/容量/造价）。根节点铺满视口但 `MOUSE_FILTER_IGNORE`，只有按钮吃点击 |
@@ -212,7 +212,7 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `cursor_temperature.gd` | 光标温度读数：跟随鼠标显示所在格「舱内 20°C / 舱内失压 / 舱外真空 -270°C」 |
 | `health_view.gd` | 健康详情两栏自绘：左部位（名称/状态/HP 条）+ 右能力条（意识/移动/操作/呼吸/循环/整体），供 InfoPanel 健康维度内嵌 |
 | `speech_layer.gd` | 对话气泡层：世界层、跟随 `PawnViewLayers`、按语音时长淡出、多人相交才上移；左侧色条区分芯片蓝 / 自由橙 |
-| `settings_panel.gd` | 设置面板：三项调试开关 + 打开日志目录；点面板外或 Esc 关闭；根节点用 `_input` 拦点击（add_child 后立刻开时布局未完成，`_gui_input` 收不到） |
+| `settings_panel.gd` | 设置面板：调试三项开关 + 显示组（窗口模式三选一：窗口/全屏/无边框，单选互斥即时生效）+ 打开日志目录；点面板外或 Esc 关闭；根节点用 `_input` 拦点击（add_child 后立刻开时布局未完成，`_gui_input` 收不到） |
 | `float_menu.gd` | 右键上下文菜单：选项带禁用与原因、贴边翻转、点外部关闭；根节点铺满屏幕挡输入（抄 RimWorld `FloatMenu`） |
 | `camera_rig.gd` | 摄像机：滚轮以光标为锚缩放（0.35–3.0），**中键拖动平移**（右键留给下令）；中键状态与平移在 `_input` 里跟，滚轮留 `_unhandled_input`（面板上不缩放）；失焦复位 |
 | `structure_labels.gd` | 设施名标签层：在**不缩放**的节点里按屏幕坐标写字（船体放大 2.6 倍，画在船体坐标系里会先小字号光栅化再放大，字必糊） |
@@ -233,7 +233,7 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `title.tscn` | 主场景，启动入口 |
 | `game.tscn` | 游戏入口。节点分三层：`BG`(CanvasLayer −1) 背景、世界层根下的 `Camera`(Camera2D) + 各视图、`UI`(CanvasLayer 2) 全部 Control。**新 UI 必须挂到 `UI` 层，否则会跟着摄像机缩放**。左下信息面板不在 tscn 里（由 `InfoPanel` 自绘），tscn 只留标题/提示/底边栏/返回 |
 | `ship.tscn` | ShipView 薄封装 |
-| `pawn.tscn` | PawnViewLayers 薄封装（`style = "rimworld"`） |
+| `pawn.tscn` | PawnViewLayers 薄封装（`style = "default"`） |
 | `pawn_preview.tscn` | 角色预览场景 |
 | `frame_preview.tscn` | 基架预览场景 |
 | `ui/demo_panel.tscn` | 侧栏面板 |
@@ -261,6 +261,7 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `narrative.py` | 叙事文本生成 |
 | `shipgen.py` | 船体随机生成 |
 | `preview_pawn.py` | 角色部件预览拼图 |
+| `addons/pawn_rig_editor/` | Pawn Rig 编辑器插件（EditorPlugin + 停靠面板，Godot 编辑器内启用）：贴图父子树（场景树原生）、定点添加/编辑（精确坐标输入 + 视口鼠标选点，坐标实时显示）、跨图点连接（内置 `RemoteTransform2D`）、`AnimationPlayer` 关键帧动画（时间轴/插值补齐用 Godot 内置动画面板）、⑥资源库（分文件夹折叠子菜单 + 流式正方形格子，双击/拖拽添加）；rig 存 `.tscn`（用户成品见 `art/rigs/`） |
 | `check_file_registry.py` | 文件登记校验，`--fix` 自动写入附录 |
 | `balance_report.py` | 数值总览生成器：从 `defs/` 与代码常量汇总，输出 `docs/11-数值总览.md`，改数值后重跑 |
 | `voice_preview.gd` | 语音预览：合成六条固定样例，打印时长 / 峰值 / RMS，WAV 写 `_debug/voice/` 供外部验频谱 |
@@ -317,6 +318,9 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `art/placeholders/door.png` | 门贴图，64×64，门板位于 x10..53 / y18..45；关闭铺满整格、开启拆两扇回缩到墙根 |
 | `art/placeholders/pawn_parts_sheet.png` | 角色部件图集 |
 | `art/placeholders/pawn_preview.png` | 角色部件预览 |
+| `art/placeholders/pawn_ratkin/`（431 张） | 鼠族 default pawn 贴图，ratkin 拓展 mod 原图：`face/` 428 张（头底图 Ratkinhead/Pointy × Male/Female × 三向 + 眼/眉/嘴/眼睑/情绪层，512×512 同坐标）+ `body/` 3 张（Naked_Thin 三向，256×256，仅躯干） |
+| `art/rigs/pawn_default.tscn` | 用户在 Pawn Rig 编辑器装配的 default pawn 骨架：PawnRig 根 + AnimationPlayer + 三向身/头贴图父子（头为身子节点，偏移/缩放已调）；贴图引用为绝对 res:// 路径；尚未接入游戏渲染 |
+| `art/rigs/pawn_rig_s.tscn` | 空骨架（根 + AnimationPlayer，无贴图），待定去留 |
 | `art/placeholders/preview.png` | 占位图总览 |
 | `art/structures/door_single_closed.png` | 门：关闭态 |
 | `art/structures/door_single_open.png` | 门：打开态 |
@@ -325,7 +329,7 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `art/ref/` | 参考图与拐角示意，只读，不参与渲染 |
 | `art/白模规格基准.md` | 角色部件坐标系、锚点、层序、命名规范 |
 | `art/生图提示词.md` | 美术生图提示词记录 |
-| `assets/config/pawn/rimworld.json` | RimWorld 式分层小人外观配置：各部位分层（头/发前后/身体/预留饰品装备），`geometry`/`palette`/`parts` 三段；视图 `PawnViewLayers` 读它按 z 序绘制 |
+| `assets/config/pawn/default.json` | default 小人外观配置（原 rimworld.json 重命名）：`geometry`/`face`/`animation`/`palette`/`parts` 五段；`face` 定义五官层模板与形状，`animation` 定义眨眼/情绪/工作/睡眠映射；视图 `PawnViewLayers` 读它按 z 序绘制 |
 | `assets/config/pawn/pawn_pools.json` | 开局随机池：名字、肤色/发色/发型/体型、属性整数浮动幅度；由 `PawnFactory` 读取，同局名字不重复 |
 | `assets/ui/` | 标题 logo 与背景 |
 | `build/godot/` | 构建产物，不手改 |
@@ -397,7 +401,7 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | 改移动速度 | 只改 `defs/pawns/races.json` 的 `baseStats.moveSpeed`（米/秒，一格 = 一米）；步频跟位移自动同步，不用改代码。改完重跑 `balance_report.py` |
 | 改闲置行为 | 只改 `game/pawn/idle_behavior.gd` 的权重 / 时长常量；表现由 `pawn_view_layers.gd` 的 `_draw_nap`。速度倍率走 `pawn.speed_scale`，`Locomotion.speed` 乘它 |
 | 改移动手感 | 只改 `game/pawn/locomotion.gd`（`METERS_PER_CELL` / `DEFAULT_SPEED`）与 `pawn_view_layers.gd`（`DATA_STEP` / `STRIDE_RAD_PER_METER`）；数据层与视图层的分工见 03 篇 §6.1 |
-| 改小人形象 / 加层 | 改 `assets/config/pawn/rimworld.json`（几何/色板/各层 shape/z/enabled）；新增层＝加一行配置＋在 `pawn_view_layers.gd._draw_part` 加一个 shape 分支；换整套风格＝复制配置为 `<style>.json` 并改 `pawn.tscn` 的 `style` |
+| 改小人形象 / 加层 | 改 `assets/config/pawn/default.json`（几何/五官模板/动画映射/层 shape/z/enabled）；换贴图＝替换 `art/placeholders/pawn_ratkin/` 同名原图；新增层＝加一行配置＋在 `pawn_view_layers.gd._draw_part` 加一个 shape 分支；换整套风格＝复制配置为 `<style>.json` 并改 `pawn.tscn` 的 `style` |
 | 改开局随机范围 | 改 `assets/config/pawn/pawn_pools.json`（名字/外观池、`abilities.integer_jitter`）；总点数校正规则在 `pawn_factory.gd`，下次开局生效 |
 | 加状态效果 | `defs/pawns/hediffs.json` 加条目（`triggerNeed` 指向 NeedDef、`triggerBelow`、`efficiency`）→ 两个语言包补 label → `Pawn.sync_hediffs` 自动施加/移除 |
 | 加工种 | `defs/pawns/work_types.json` 加条目 → 补 label → 工作面板自动出行；要在 AI 里真正用到，需在派工处按该 `def_type` 取名 |
@@ -427,7 +431,7 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | 选中环缩在角色脚下 | 半径未乘船体缩放 | 半径 = `CELL_SIZE * ship.scale.x * 0.55` |
 | 循环变量类型推断报错 | `for x in [-1.0, 1.0]` 为 Variant | 写 `for x: float in [...]` |
 | `draw_texture_rect_region` 报类型错 | 第 4 参为 Color（modulate） | 省略或传 `Color.WHITE` |
-| 小人形象不显示 / 分层错乱 | `assets/config/pawn/<style>.json` 缺失或 shape 拼错 | 确认 `pawn.tscn` 的 `style` 有对应配置；缺省回退 `rimworld`；新增层须在 `_draw_part` 有 shape 分支 |
+| 小人形象不显示 / 分层错乱 | `assets/config/pawn/<style>.json` 缺失或 shape 拼错 | 确认 `pawn.tscn` 的 `style` 有对应配置；缺省回退 `default`；新增层须在 `_draw_part` 有 shape 分支 |
 | 遍历 `cells.keys()` 数量少于网格 | `FrameGrid._cell()` 懒创建 | 按 `size` 遍历并 `get_cell()` |
 
 ---

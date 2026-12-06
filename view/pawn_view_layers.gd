@@ -1,7 +1,7 @@
-## RingCosmo · Pawn 视图（RimWorld 式分层小人，配置驱动）
-## 各身体部位独立绘制：读 assets/config/pawn/<style>.json 的 parts 数组，按 z 升序叠画。
-## 每层一个 shape 绘制分支；head/body 两组预留 accessory/equipment 空层，后期增量＝加配置行＋加绘制分支。
-## 默认 style = "rimworld"； bind() 时按 pawn 数据散列肤色/发色，制服色由身份决定。
+## RingCosmo · Pawn 视图（Ratkin 贴图 + Nals 式分层面部，配置驱动）
+## 读 assets/config/pawn/<style>.json：身体 Naked_Thin 三向；头底图 Ratkinhead/Pointy × 男女 × 三向；
+## 五官（情绪/眼/眼睑/眉/嘴）与头底图同坐标同 rect 叠加，形状由 mood/状态/眨眼动画决定。
+## 无四肢：双手为两个肤色圆。west 用 east 贴图 + 全局镜像（所有层一起镜像，避免层间分离）。
 ## 只把 Pawn 数据映射到 Node；玩法逻辑仍全在 game/ 纯数据层。
 extends Node2D
 class_name PawnViewLayers
@@ -9,28 +9,23 @@ class_name PawnViewLayers
 const TILE_SIZE: float = FrameGrid.CELL_SIZE
 const CELL_CENTER := Vector2(TILE_SIZE, TILE_SIZE) * 0.5
 
-## 默认外观风格（读 assets/config/pawn/<style>.json）
-const DEFAULT_STYLE := "rimworld"
+const DEFAULT_STYLE := "default"
 const CONFIG_DIR := "res://assets/config/pawn/"
+const BODY_TEX_DIR := "res://art/placeholders/pawn_ratkin/body/"
+const TEX_DIRS: Array[String] = ["south", "east", "north"]
 
-# ---- 配色（配置色板缺省时的兜底）----
 const OUTLINE := Color(0.07, 0.08, 0.11, 0.92)
 const SKIN_TONES: Array[Color] = [
 	Color(0.98, 0.81, 0.67), Color(0.92, 0.73, 0.57),
 	Color(0.79, 0.58, 0.43), Color(0.60, 0.42, 0.31),
 ]
-const HAIR_TONES: Array[Color] = [
-	Color(0.17, 0.13, 0.12), Color(0.36, 0.23, 0.14),
-	Color(0.63, 0.46, 0.23), Color(0.11, 0.11, 0.13),
-]
-## 制服色与 rimworld.json 色板保持一致（配置是单一真源，常量做兜底/自检基准）
-const SUIT_CHIPPED := Color(0.270588, 0.474510, 0.631373)   # #4579a1
-const SUIT_FREE := Color(0.972549, 0.501961, 0.258824)      # #f88042
-const SUIT_PRISONER := Color(0.929412, 0.529412, 0.160784)  # #ed8729
+const SUIT_CHIPPED := Color(0.270588, 0.474510, 0.631373)
+const SUIT_FREE := Color(0.972549, 0.501961, 0.258824)
+const SUIT_PRISONER := Color(0.929412, 0.529412, 0.160784)
 const CHIP_GLOW := Color(0.40, 0.88, 1.00)
 const SHADOW := Color(0.04, 0.05, 0.08, 0.32)
+const DATA_FPS := 30.0
 
-# ---- 数据层插值（固定步长，与游戏数据层 30Hz 对齐）----
 const DATA_STEP := 1.0 / 30.0
 var tick_interval: float = DATA_STEP
 const STRIDE_RAD_PER_METER := 4.4
@@ -42,11 +37,15 @@ var current_state: String = "idle"
 var facing: Vector2 = Vector2.DOWN
 var lock_facing: bool = false
 
-## 当前外观风格（可在场景中指定，读 assets/config/pawn/<style>.json）
 @export var style: String = DEFAULT_STYLE
 var _cfg: Dictionary = {}
 var _parts: Array = []
 var _geo: Dictionary = {}
+var _face_cfg: Dictionary = {}
+var _anim_cfg: Dictionary = {}
+var _tex_db: Dictionary = {}
+var _head_variants: Array = []
+var _blink_frames: Array = []
 
 var _prev_pos := Vector2.ZERO
 var _cur_pos := Vector2.ZERO
@@ -57,10 +56,14 @@ var _work_phase: float = 0.0
 var _sleep_phase: float = 0.0
 var _nap_phase: float = 0.0
 var _skin: Color = SKIN_TONES[0]
-var _hair: Color = HAIR_TONES[0]
+var _hand_color: Color = SKIN_TONES[0]
 var _suit: Color = SUIT_CHIPPED
-var _body_width: float = 1.0
-var _hair_style: String = "crop"
+var _head_variant: String = "Ratkinhead"
+var _gender_dir: String = "Male"
+var _blink_frame: int = -1
+var _blink_frame_time: float = 0.0
+var _blink_timer: float = 0.0
+var _blink_interval: float = 4.0
 
 
 func _ready() -> void:
@@ -69,7 +72,7 @@ func _ready() -> void:
 		load_style(style)
 
 
-## 读指定风格配置文件；不存在则回退 DEFAULT_STYLE 的内置默认。
+## 读指定风格配置；不存在则回退 DEFAULT_STYLE。
 func load_style(style_name: String) -> bool:
 	var path := CONFIG_DIR + style_name + ".json"
 	var file := FileAccess.open(path, FileAccess.READ)
@@ -88,9 +91,46 @@ func load_style(style_name: String) -> bool:
 	style = str(_cfg.get("style", style_name))
 	_geo = _cfg.get("geometry", {}) as Dictionary
 	_parts = _cfg.get("parts", []) as Array
-	# 按 z 升序排一次，绘制时不再重排
+	_face_cfg = _cfg.get("face", {}) as Dictionary
+	_anim_cfg = _cfg.get("animation", {}) as Dictionary
+	_head_variants = _face_cfg.get("head_variants", ["Ratkinhead"]) as Array
+	var blink := _anim_cfg.get("blink", {}) as Dictionary
+	_blink_frames = blink.get("frames", []) as Array
+	_blink_interval = clampf(_g_anim_blink("interval_max", 8.0), 0.5, 60.0)
 	_parts.sort_custom(func(a, b): return int(a.get("z", 0)) < int(b.get("z", 0)))
+	_load_textures()
 	return true
+
+
+func _g_anim_blink(key: String, fallback: float) -> float:
+	var blink := _anim_cfg.get("blink", {}) as Dictionary
+	return float(blink.get(key, fallback))
+
+
+## 预载所有会用到的贴图：身体三向 + 头两变体×男女×三向 + 各五官层形状×男女×(south/east/north)。
+func _load_textures() -> void:
+	_tex_db.clear()
+	for dir_name in TEX_DIRS:
+		var path := BODY_TEX_DIR + "Naked_Thin_" + dir_name + ".png"
+		_tex_db["body|" + dir_name] = load(path) if ResourceLoader.exists(path) else null
+	var root := str(_face_cfg.get("root", ""))
+	for variant in _head_variants:
+		for gender in ["Male", "Female"]:
+			for dir_name in TEX_DIRS:
+				var key := "head|%s|%s|%s" % [variant, gender, dir_name]
+				var path := root + "Heads_Blank/%s/%s/normal_%s.png" % [variant, gender, dir_name]
+				_tex_db[key] = load(path) if ResourceLoader.exists(path) else null
+	for layer in _face_cfg.get("layers", []) as Array:
+		var tpl := str(layer.get("tpl", ""))
+		var shapes := layer.get("shapes", []) as Array
+		var set_name := str(layer.get("set", "Normal"))
+		for shape in shapes:
+			for gender in ["Male", "Female"]:
+				for dir_name in TEX_DIRS:
+					var p := tpl.replace("{set}", set_name).replace("{gender}", gender)
+					p = p.replace("{shape}", str(shape)).replace("{dir}", dir_name)
+					var key := "face|%s|%s|%s|%s" % [str(layer.get("id", "")), str(shape), gender, dir_name]
+					_tex_db[key] = load(root + p) if ResourceLoader.exists(root + p) else null
 
 
 func bind(target: Pawn) -> void:
@@ -110,35 +150,32 @@ func bind(target: Pawn) -> void:
 	sync_from_data()
 
 
-## 由 def 名散列肤色/发色（优先取配置色板），制服色由身份决定。
+## 由 def 名散列头型；性别读 pawn.gender；肤色/手色由 def 散列（配置色板优先）。
 func _pick_colors() -> void:
 	if pawn == null:
 		return
 	var seed_value := absi(hash(pawn.def_name))
+	if not _head_variants.is_empty():
+		_head_variant = str(_head_variants[seed_value % _head_variants.size()])
+	_gender_dir = "Female" if pawn.gender.to_lower() == "female" else "Male"
 	var skin_arr := _cfg.get("palette", {}).get("skin", []) as Array
-	var hair_arr := _cfg.get("palette", {}).get("hair", []) as Array
-	_skin = _color_from_hex(str(skin_arr[seed_value % skin_arr.size()])) if not skin_arr.is_empty() else SKIN_TONES[seed_value % SKIN_TONES.size()]
-	_hair = _color_from_hex(str(hair_arr[(seed_value >> 3) % hair_arr.size()])) if not hair_arr.is_empty() else HAIR_TONES[(seed_value >> 3) % HAIR_TONES.size()]
-	if not pawn.appearance.is_empty():
-		_skin = _color_from_hex(str(pawn.appearance.get("skin", "#e5b58f")))
-		_hair = _color_from_hex(str(pawn.appearance.get("hair", "#4a3326")))
-		_hair_style = str(pawn.appearance.get("hair_style", "crop"))
-		_body_width = clampf(float(pawn.appearance.get("body_width", 1.0)), 0.8, 1.2)
-	if pawn.is_prisoner:
-		_suit = _color_from_hex(str(_cfg.get("palette", {}).get("suit_prisoner", ""))) if _cfg.get("palette", {}).has("suit_prisoner") else SUIT_PRISONER
-	elif pawn.has_chip:
-		_suit = _color_from_hex(str(_cfg.get("palette", {}).get("suit_chipped", ""))) if _cfg.get("palette", {}).has("suit_chipped") else SUIT_CHIPPED
+	if not skin_arr.is_empty():
+		_skin = _color_from_hex(str(skin_arr[seed_value % skin_arr.size()]))
+		_hand_color = _skin
 	else:
-		_suit = _color_from_hex(str(_cfg.get("palette", {}).get("suit_free", ""))) if _cfg.get("palette", {}).has("suit_free") else SUIT_FREE
+		_skin = SKIN_TONES[seed_value % SKIN_TONES.size()]
+		_hand_color = _skin
+	_suit = SUIT_CHIPPED
+	if pawn.is_prisoner:
+		_suit = SUIT_PRISONER
+	elif not pawn.has_chip:
+		_suit = SUIT_FREE
 
 
 func _color_from_hex(hex: String) -> Color:
-	if hex.is_empty():
-		return Color.WHITE
-	return Color.html(hex)
+	return Color.html(hex) if not hex.is_empty() else Color.WHITE
 
 
-## 几何参数（配置优先，缺省用内置值）
 func _g(key: String, fallback: float) -> float:
 	return float(_geo.get(key, fallback))
 
@@ -168,12 +205,11 @@ func _process(delta: float) -> void:
 	var to_target := target - position
 	var dist := to_target.length()
 	if dist > MOVE_EPSILON:
-		var before := position
 		position = target
 		var dir := _cur_pos - _prev_pos
 		if not lock_facing and dir.length() > 0.0001:
 			facing = (facing.lerp(dir.normalized(), clampf(delta * 12.0, 0.0, 1.0))).normalized()
-		_walk_phase += before.distance_to(position) / TILE_SIZE * STRIDE_RAD_PER_METER
+		_walk_phase += before_dist(to_target, dist) / TILE_SIZE * STRIDE_RAD_PER_METER
 		current_state = "move"
 	else:
 		position = target
@@ -190,7 +226,37 @@ func _process(delta: float) -> void:
 		else:
 			current_state = "idle"
 		_idle_phase += delta * 2.1
+	_update_blink(delta)
 	queue_redraw()
+
+
+func before_dist(_to_target: Vector2, dist: float) -> float:
+	return dist
+
+
+## 眨眼：按配置帧序列推进；随机间隔在 idle 触发。
+func _update_blink(delta: float) -> void:
+	if _blink_frames.is_empty():
+		return
+	if _blink_frame >= 0:
+		_blink_frame_time += delta
+		var frame := _blink_frames[_blink_frame] as Dictionary
+		var dur := maxf(0.016, float(frame.get("duration", 3)) / DATA_FPS)
+		if _blink_frame_time >= dur:
+			_blink_frame += 1
+			_blink_frame_time = 0.0
+			if _blink_frame >= _blink_frames.size():
+				_blink_frame = -1
+				_blink_timer = 0.0
+				var lo := _g_anim_blink("interval_min", 2.5)
+				var hi := _g_anim_blink("interval_max", 8.0)
+				_blink_interval = randf_range(lo, hi)
+	else:
+		_blink_timer += delta
+		var idle_only := bool((_anim_cfg.get("blink", {}) as Dictionary).get("idle_only", true))
+		if _blink_timer >= _blink_interval and (not idle_only or current_state == "idle"):
+			_blink_frame = 0
+			_blink_frame_time = 0.0
 
 
 func _draw() -> void:
@@ -198,7 +264,18 @@ func _draw() -> void:
 		return
 	var scale := _g("draw_scale", 1.15)
 	var pivot := Vector2(TILE_SIZE * 0.5, TILE_SIZE * 0.5 + _g("pivot_offset_y", 12.6))
-	draw_set_transform(pivot * (1.0 - scale), 0.0, Vector2(scale, scale))
+	var base_matrix := Transform2D(0.0, Vector2(scale, scale))
+	base_matrix.origin = pivot * (1.0 - scale)
+
+	var face_x := facing.x
+	var face_y := facing.y
+	var is_back := face_y < -0.35 and absf(face_y) > absf(face_x)
+	var mirror := face_x < -0.15 and not is_back
+	if mirror:
+		var mm := Transform2D(0.0, Vector2(-1.0, 1.0))
+		mm.origin = Vector2(CELL_CENTER.x * 2.0, 0.0)
+		base_matrix = base_matrix * mm
+	draw_set_transform_matrix(base_matrix)
 
 	if current_state == "sleep":
 		_draw_sleep(CELL_CENTER)
@@ -207,41 +284,40 @@ func _draw() -> void:
 		_draw_nap(CELL_CENTER)
 		return
 
-	# 相位量
+	var dir_name := "south"
+	if is_back:
+		dir_name = "north"
+	elif absf(face_x) > absf(face_y):
+		dir_name = "east"
+
 	var bob := 0.0
-	var leg_swing := 0.0
 	var arm_swing := 0.0
 	var moving := current_state == "move"
 	var working := current_state == "work"
 	if moving:
 		bob = absf(sin(_walk_phase)) * 1.05
-		leg_swing = sin(_walk_phase) * 2.0
-		arm_swing = sin(_walk_phase) * 1.4
+		arm_swing = sin(_walk_phase) * 1.6
 	elif working:
 		bob = absf(sin(_work_phase)) * 0.45
-		arm_swing = sin(_work_phase) * 2.8
+		arm_swing = sin(_work_phase) * 2.4
 	else:
 		bob = sin(_idle_phase) * 0.3
 
-	var flip := 1.0 if facing.x >= 0.0 else -1.0
-	var is_back := facing.y < -0.35 and absf(facing.y) > absf(facing.x)
+	var flip := 1.0 if face_x >= 0.0 else -1.0
 	var lean := flip * 0.9 if working else 0.0
 	var c := CELL_CENTER
-	var torso_top := c.y + _g("torso_top", -3.4) - bob
-	var torso_bottom := c.y + _g("torso_bottom", 9.4) - bob
-	var head_c := Vector2(c.x + lean * 0.7, c.y + _g("head_y", -8.2) - bob)
+	var head_c := Vector2(c.x + lean * 0.3, c.y + _g("head_tex_y", 12.0) - 16.0 - bob)
+	var body_c := Vector2(c.x, c.y + _g("body_tex_y", 24.0) - 16.0 - bob)
+	var face_state := _calc_face_state()
 
-	# 组装绘制上下文，逐层按 z 序绘制
 	var ctx := {
-		"c": c, "head_c": head_c, "torso_top": torso_top, "torso_bottom": torso_bottom,
-		"bob": bob, "leg_swing": leg_swing, "arm_swing": arm_swing,
-		"flip": flip, "is_back": is_back, "lean": lean,
-		"moving": moving, "working": working,
+		"c": c, "head_c": head_c, "body_c": body_c, "bob": bob,
+		"lean": lean, "flip": flip, "arm_swing": arm_swing,
+		"moving": moving, "working": working, "dir": dir_name,
+		"face": face_state,
 	}
 	for part in _parts:
 		if not bool(part.get("enabled", true)):
-			continue
-		if _hair_style == "bald" and str(part.get("shape", "")).begins_with("hair_"):
 			continue
 		var req := str(part.get("requires", ""))
 		if not _requirement_met(req):
@@ -254,171 +330,111 @@ func _requirement_met(req: String) -> bool:
 		return true
 	if req == "has_chip":
 		return pawn != null and pawn.has_chip
-	if req == "is_prisoner":
-		return pawn != null and pawn.is_prisoner
 	return true
 
 
-## 单层分发：shape 名对应一个绘制分支。
+## 按 mood / 状态 / 眨眼帧解析五官形状。
+func _calc_face_state() -> Dictionary:
+	var st := {
+		"emotion": "", "eyes": "normal", "lids": "normal_cover",
+		"brows": "normal", "mouth": "normal", "brow_dy": 0.0, "disable_eyes": false,
+	}
+	var mood_cfg := _anim_cfg.get("mood", {}) as Dictionary
+	var mood := pawn.mood if pawn != null else 0.5
+	for key in ["cheerful", "gloomy", "hopeless"]:
+		var m := mood_cfg.get(key, {}) as Dictionary
+		if mood >= float(m.get("min", 9.0)) and mood <= float(m.get("max", -1.0)):
+			if m.has("emotion"): st["emotion"] = str(m["emotion"])
+			if m.has("mouth"): st["mouth"] = str(m["mouth"])
+			if m.has("brow"): st["brows"] = str(m["brow"])
+			if m.has("lid"): st["lids"] = str(m["lid"])
+	if current_state == "work":
+		var w := _anim_cfg.get("work", {}) as Dictionary
+		if w.has("mouth"): st["mouth"] = str(w["mouth"])
+		if w.has("brow"): st["brows"] = str(w["brow"])
+	if _blink_frame >= 0 and not _blink_frames.is_empty():
+		var f := _blink_frames[_blink_frame] as Dictionary
+		if f.has("lid"): st["lids"] = str(f["lid"])
+		st["brow_dy"] = float(f.get("brow_dy", 0.0))
+		st["disable_eyes"] = bool(f.get("disable_eyes", false))
+	return st
+
+
 func _draw_part(shape: String, part: Dictionary, ctx: Dictionary) -> void:
-	var col := _resolve_color(str(part.get("color", "suit")))
-	var side := float(part.get("side", 1.0))
 	match shape:
 		"shadow":
 			_draw_shadow(ctx["c"])
-		"leg":
-			_draw_leg(ctx["c"], side, ctx["leg_swing"], ctx["bob"], ctx["flip"], col)
-		"arm":
-			_draw_arm(ctx["c"], side, ctx["arm_swing"], ctx["flip"], ctx["working"], ctx["bob"], col)
 		"body":
-			_draw_body(ctx["c"], ctx["torso_top"], ctx["torso_bottom"], ctx["lean"], col)
-		"body_top":
-			_draw_body_top(ctx["c"], ctx["torso_top"], ctx["torso_bottom"], ctx["lean"])
-		"body_bottom", "body_outer":
-			# 预留层：默认关闭；启用后画一条横向分色带，作为下装/外套占位
-			_draw_body_band(ctx["c"], ctx["torso_bottom"], col, shape == "body_outer")
+			_draw_tex("body|" + str(ctx["dir"]), ctx["body_c"], _g("body_tex_size", 39.0))
+		"hands":
+			_draw_hands(ctx["c"], ctx["arm_swing"], ctx["flip"], ctx["moving"], ctx["working"])
 		"head":
-			_draw_head(ctx["head_c"], ctx["flip"], bool(ctx["is_back"]), ctx["working"])
-		"hair_back":
-			_draw_hair_back(ctx["head_c"], _hair)
-		"hair_front":
-			_draw_hair_front(ctx["head_c"], _hair, bool(ctx["is_back"]))
-		"accessory", "equipment":
-			# 预留层：默认关闭；启用后画一个小标记点缀，提示该层已实例化
-			_draw_slot_marker(ctx["head_c"], shape, col)
+			_draw_tex("head|%s|%s|%s" % [_head_variant, _gender_dir, ctx["dir"]],
+				ctx["head_c"], _g("head_tex_size", 56.0))
+		"face_emotion", "face_eyes", "face_lids", "face_brows", "face_mouth":
+			_draw_face_layer(shape, part, ctx)
 		"chip":
 			_draw_chip(ctx["head_c"])
 		_:
 			pass
 
 
-## 色板槽名 → 实际 Color
-func _resolve_color(slot: String) -> Color:
-	match slot:
-		"skin": return _skin
-		"hair": return _hair
-		"suit": return _suit
-		"suit_dark": return _suit.darkened(0.34)
-		"shadow": return SHADOW
-		"chip": return _color_from_hex(str(_cfg.get("palette", {}).get("chip", ""))) if _cfg.get("palette", {}).has("chip") else CHIP_GLOW
-		_: return _suit
+func _draw_tex(key: String, center: Vector2, size: float) -> void:
+	var tex := _tex_db.get(key, null) as Texture2D
+	if tex == null:
+		return
+	var rect := Rect2(center - Vector2(size, size) * 0.5, Vector2(size, size))
+	draw_texture_rect(tex, rect, false, Color.WHITE)
 
 
-# ---------- 站立/行走/工作：分层绘制 ----------
+## 五官层：与头图同 rect；north 只叠情绪层；disable_eyes 时隐藏眼；眉可按 blink 帧下移。
+func _draw_face_layer(shape: String, part: Dictionary, ctx: Dictionary) -> void:
+	var layer_id := str(part.get("id", "")).trim_prefix("face_")
+	var dir_name := str(ctx["dir"])
+	var layer := _layer_cfg(layer_id)
+	if layer.is_empty():
+		return
+	if dir_name == "north" and not bool(layer.get("north", false)):
+		return
+	var st: Dictionary = ctx["face"]
+	if layer_id == "eyes" and bool(st.get("disable_eyes", false)):
+		return
+	var shape_name := str(st.get(layer_id, "normal"))
+	if layer_id == "emotion" and shape_name.is_empty():
+		return
+	var key := "face|%s|%s|%s|%s" % [layer_id, shape_name, _gender_dir, dir_name]
+	var tex := _tex_db.get(key, null) as Texture2D
+	if tex == null:
+		return
+	var center: Vector2 = ctx["head_c"]
+	if layer_id == "brows":
+		center.y += float(st.get("brow_dy", 0.0))
+	var size := _g("head_tex_size", 56.0)
+	var rect := Rect2(center - Vector2(size, size) * 0.5, Vector2(size, size))
+	draw_texture_rect(tex, rect, false, Color.WHITE)
+
+
+func _layer_cfg(id: String) -> Dictionary:
+	for layer in _face_cfg.get("layers", []) as Array:
+		if str(layer.get("id", "")) == id:
+			return layer as Dictionary
+	return {}
+
+
+func _draw_hands(c: Vector2, swing: float, flip: float, moving: bool, working: bool) -> void:
+	var spread := _g("hand_spread", 4.6)
+	var hy := c.y + _g("hand_y", 6.6)
+	var r := _g("hand_r", 1.9)
+	var dy := swing * _g("hand_swing", 1.8) if moving else (0.0 if not working else absf(swing) * 0.8)
+	for side in [-1.0, 1.0]:
+		var pos := Vector2(c.x + side * spread + flip * 0.3, hy + dy * side)
+		draw_circle(pos, r + 0.5, OUTLINE)
+		draw_circle(pos, r, _hand_color)
+
 
 func _draw_shadow(c: Vector2) -> void:
+	draw_circle(Vector2(c.x, c.y + _g("shadow_y", 12.5)), 0.1, SHADOW)
 	_ellipse(Vector2(c.x, c.y + _g("shadow_y", 12.5)), 7.6, 2.6, SHADOW)
-
-
-func _draw_leg(c: Vector2, side: float, swing: float, bob: float, flip: float, col: Color) -> void:
-	var hip := Vector2(c.x + side * 2.5, c.y + _g("torso_bottom", 9.4) - 1.5 - bob)
-	var stride := swing * side * flip
-	var lift := maxf(0.0, swing * side * flip) * 0.42
-	var foot := Vector2(c.x + side * 2.7 + stride, c.y + _g("foot_y", 11.7) - lift - bob * 0.5)
-	var limb_r := _g("limb_r", 1.85)
-	_capsule(hip, foot, limb_r, col)
-	_ellipse(Vector2(foot.x, foot.y + 0.4), 2.0, 1.4, Color(0.17, 0.18, 0.23))
-
-
-func _draw_arm(c: Vector2, side: float, swing: float, flip: float, working: bool, bob: float, col: Color) -> void:
-	var limb_r := _g("limb_r", 1.85)
-	var shoulder := Vector2(c.x + side * 4.9, c.y + _g("torso_top", -3.4) + 3.2 - bob)
-	var hand: Vector2
-	if working:
-		hand = Vector2(c.x + side * 5.7 + flip * 1.5, c.y + _g("torso_top", -3.4) + 9.4 - bob + swing * side * 1.1)
-	else:
-		hand = Vector2(c.x + side * 6.7 + flip * 0.2, c.y + _g("torso_top", -3.4) + 10.4 - bob + swing * side * 0.5)
-	_capsule(shoulder, hand, limb_r, OUTLINE, 0.40)
-	_capsule(shoulder, hand, limb_r, col)
-	draw_circle(hand, limb_r, _skin)
-
-
-func _draw_body(c: Vector2, top_y: float, bottom_y: float, lean: float, col: Color) -> void:
-	var half_w := _g("body_half_w", 4.6) * _body_width
-	var top := Vector2(c.x + lean * 0.5, top_y + half_w)
-	var bottom := Vector2(c.x + lean * 0.15, bottom_y - half_w)
-	_capsule(top, bottom, half_w, OUTLINE, 0.55)
-	_capsule(top, bottom, half_w, col)
-	_ellipse(Vector2(c.x - 1.7 + lean * 0.5, top_y + 5.0), 1.7, 2.8, Color(1, 1, 1, 0.07))
-
-
-func _draw_body_top(c: Vector2, top_y: float, bottom_y: float, lean: float) -> void:
-	var half_w := _g("body_half_w", 4.6) * _body_width
-	if pawn != null and pawn.is_prisoner:
-		# 囚服双横条（避开腰带）
-		for dy in [2.6, 4.6]:
-			draw_rect(Rect2(c.x - half_w + 1.4, top_y + dy, half_w * 2.0 - 2.8, 1.4),
-				Color(0.97, 0.96, 0.93, 0.88))
-	# 腰带
-	draw_rect(Rect2(c.x - half_w + 1.0, bottom_y - 2.9, half_w * 2.0 - 2.0, 1.7),
-		_suit.darkened(0.44))
-
-
-func _draw_body_band(c: Vector2, bottom_y: float, col: Color, outer: bool) -> void:
-	var half_w := _g("body_half_w", 4.6) * _body_width
-	var y := bottom_y - (5.4 if outer else 3.2)
-	draw_rect(Rect2(c.x - half_w + 0.8, y, half_w * 2.0 - 1.6, 2.0), col)
-
-
-func _draw_head(center: Vector2, flip: float, is_back: bool, working: bool) -> void:
-	var r := _g("head_r", 5.2)
-	draw_arc(center, r + 0.25, PI * 0.5 + 0.95, PI * 0.5 - 0.95 + TAU, 40, OUTLINE, 1.3, true)
-	if is_back:
-		_capsule(center + Vector2(0, -1.0), center + Vector2(0, r * 0.55), r * 0.74, _hair)
-		draw_circle(center, r, _skin)
-	else:
-		draw_rect(Rect2(center.x - 1.6, center.y + r - 1.4, 3.2, 3.0), _skin.darkened(0.18))
-		draw_circle(center, r, _skin)
-		for side in [-1.0, 1.0]:
-			draw_circle(Vector2(center.x + side * (r - 0.2), center.y + 0.9), 1.3, _skin)
-		var eye_dx := clampf(facing.x * 0.9, -0.8, 0.8)
-		var eye_y := center.y + 1.9
-		for side in [-1.0, 1.0]:
-			_ellipse(Vector2(center.x + side * 1.85 + eye_dx, eye_y), 0.8, 1.0, Color(0.10, 0.10, 0.13))
-		if working:
-			_ellipse(Vector2(center.x + eye_dx, center.y + 3.9), 1.0, 0.7, Color(0.36, 0.17, 0.17))
-		else:
-			draw_line(Vector2(center.x - 0.9 + eye_dx, center.y + 3.9),
-				Vector2(center.x + 0.9 + eye_dx, center.y + 3.9), Color(0.32, 0.18, 0.16, 0.7), 0.7)
-
-
-func _draw_hair_back(center: Vector2, color: Color) -> void:
-	# 后层头发：上半圆盖过后脑，z 低于前发
-	var r := _g("head_r", 5.2)
-	var pts := PackedVector2Array()
-	var steps := 18
-	var start := PI - 0.30
-	var end := TAU + 0.30
-	for i in range(steps + 1):
-		var a := start + (end - start) * (float(i) / float(steps))
-		pts.append(center + Vector2(cos(a), sin(a)) * (r + 0.1))
-	draw_colored_polygon(pts, color)
-
-
-func _draw_hair_front(center: Vector2, color: Color, is_back: bool) -> void:
-	if is_back:
-		return
-	# 前层头发：窄刘海，压在额头上方，露出眼睛
-	var r := _g("head_r", 5.2)
-	var pts := PackedVector2Array()
-	var steps := 14
-	var start := PI + 0.18
-	var end := TAU - 0.18
-	for i in range(steps + 1):
-		var a := start + (end - start) * (float(i) / float(steps))
-		pts.append(center + Vector2(cos(a), sin(a)) * (r + 0.1))
-	draw_colored_polygon(pts, color)
-	if _hair_style == "swept":
-		_capsule(center + Vector2(-r * 0.65, -r * 0.55),
-			center + Vector2(r * 0.75, -r * 0.9), 1.15, color)
-
-
-func _draw_slot_marker(center: Vector2, shape: String, col: Color) -> void:
-	# 预留层占位：饰品画头顶一点，装备画头侧一点
-	if shape == "accessory":
-		draw_circle(center + Vector2(0, -_g("head_r", 5.2) - 1.4), 1.2, col)
-	else:
-		draw_circle(center + Vector2(-_g("head_r", 5.2) - 1.2, -1.0), 1.2, col)
 
 
 func _draw_chip(center: Vector2) -> void:
@@ -427,7 +443,7 @@ func _draw_chip(center: Vector2) -> void:
 	draw_circle(gem, 0.95, CHIP_GLOW)
 
 
-# ---------- 躺姿 / 小憩（沿用独立画法）----------
+# ---------- 躺姿 / 小憩：独立程序化画法（非贴图回退，属特殊姿态）----------
 
 func _draw_sleep(c: Vector2) -> void:
 	var y := c.y + 4.0
@@ -442,8 +458,8 @@ func _draw_sleep(c: Vector2) -> void:
 	draw_circle(Vector2(left, y), half_h, _suit)
 	draw_circle(Vector2(right, y), half_h, _suit)
 	var head_c := Vector2(left - 2.6, y - 1.2)
-	draw_circle(head_c, _g("head_r", 5.2) + 0.7, OUTLINE)
-	draw_circle(head_c, _g("head_r", 5.2), _skin)
+	draw_circle(head_c, 5.9, OUTLINE)
+	draw_circle(head_c, 5.2, _skin)
 	draw_line(head_c + Vector2(-2.4, 0.2), head_c + Vector2(0.6, 0.2), Color(0.12, 0.13, 0.17, 0.85), 0.9)
 	var font := ThemeDB.fallback_font
 	for i in 3:
@@ -472,11 +488,8 @@ func _draw_nap(c: Vector2) -> void:
 	_capsule(top, bottom, 4.3, OUTLINE, 0.5)
 	_capsule(top, bottom, 4.3, _suit)
 	var head_c := Vector2(c.x + sway, c.y - 4.4 + nod)
-	var r := _g("head_r", 5.2)
-	draw_arc(head_c, r + 0.25, PI * 0.5 + 0.95, PI * 0.5 - 0.95 + TAU, 40, OUTLINE, 1.3, true)
-	draw_rect(Rect2(head_c.x - 1.6, head_c.y + r - 1.4, 3.2, 2.6), _skin.darkened(0.18))
-	draw_circle(head_c, r, _skin)
-	_draw_hair_back(head_c, _hair)
+	draw_arc(head_c, 5.45, PI * 0.5 + 0.95, PI * 0.5 - 0.95 + TAU, 40, OUTLINE, 1.3, true)
+	draw_circle(head_c, 5.2, _skin)
 	var eye_y := head_c.y + 1.8
 	for side in [-1.0, 1.0]:
 		draw_arc(Vector2(head_c.x + side * 1.9, eye_y - 0.5), 1.1, PI * 0.12, PI * 0.88, 8, Color(0.12, 0.13, 0.17, 0.9), 0.85, true)

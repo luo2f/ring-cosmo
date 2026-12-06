@@ -6,7 +6,7 @@ class_name SettingsPanel
 
 signal closed
 
-const PANEL_SIZE := Vector2(480.0, 476.0)
+const PANEL_SIZE := Vector2(480.0, 592.0)
 const COLOR_BG := Color(0.07, 0.09, 0.13, 0.99)
 const COLOR_BORDER := Color(0.30, 0.42, 0.55, 0.95)
 const COLOR_TITLE := Color(0.95, 0.97, 1.0)
@@ -19,6 +19,9 @@ var _check_dump: CheckBox = null
 var _check_file: CheckBox = null
 var _check_voice: CheckBox = null
 var _check_behavior: CheckBox = null
+var _check_windowed: CheckBox = null
+var _check_fullscreen: CheckBox = null
+var _check_borderless: CheckBox = null
 var _path_label: Label = null
 var _behavior_path_label: Label = null
 
@@ -108,9 +111,24 @@ func _build() -> void:
 	_check_voice = _make_check("小人语音（选中乘员后按 T 说话）", Vector2(24.0, 374.0))
 	_check_voice.toggled.connect(GameSettings.set_voice_enabled)
 
+	# 显示组：窗口模式三选一（单选行为在回调里互斥）
+	var display_group := Label.new()
+	display_group.text = "显示"
+	display_group.add_theme_font_size_override("font_size", 15)
+	display_group.add_theme_color_override("font_color", COLOR_DIM)
+	display_group.position = Vector2(24.0, 410.0)
+	_panel.add_child(display_group)
+
+	_check_windowed = _make_check("窗口（带边框）", Vector2(24.0, 436.0))
+	_check_windowed.toggled.connect(_on_display_toggled.bind(GameSettings.MODE_WINDOWED))
+	_check_fullscreen = _make_check("全屏（独占）", Vector2(24.0, 470.0))
+	_check_fullscreen.toggled.connect(_on_display_toggled.bind(GameSettings.MODE_FULLSCREEN))
+	_check_borderless = _make_check("无边框（铺满屏幕的边框窗口）", Vector2(24.0, 504.0))
+	_check_borderless.toggled.connect(_on_display_toggled.bind(GameSettings.MODE_BORDERLESS))
+
 	var open_button := Button.new()
 	open_button.text = "打开日志目录"
-	open_button.position = Vector2(24.0, 414.0)
+	open_button.position = Vector2(24.0, 544.0)
 	open_button.size = Vector2(150.0, 34.0)
 	open_button.pressed.connect(func() -> void:
 		OS.shell_open(DebugLog.log_dir()))
@@ -118,7 +136,7 @@ func _build() -> void:
 
 	var close_button := Button.new()
 	close_button.text = "关闭"
-	close_button.position = Vector2(PANEL_SIZE.x - 124.0, 414.0)
+	close_button.position = Vector2(PANEL_SIZE.x - 124.0, 544.0)
 	close_button.size = Vector2(100.0, 34.0)
 	close_button.pressed.connect(close_panel)
 	_panel.add_child(close_button)
@@ -130,6 +148,15 @@ func _on_behavior_toggled(on: bool) -> void:
 	var screen := get_tree().current_scene
 	if screen != null and screen.has_method("notify_behavior_log"):
 		screen.notify_behavior_log(on)
+
+
+## 窗口模式单选：勾上某项即互斥切换；勾掉当前项不动作（保持原模式）。
+func _on_display_toggled(on: bool, mode: String) -> void:
+	if not on:
+		_sync()
+		return
+	GameSettings.set_display_mode(mode)
+	_sync()
 
 
 func _make_check(text: String, at: Vector2) -> CheckBox:
@@ -199,6 +226,9 @@ func _sync() -> void:
 	_check_file.set_pressed_no_signal(GameSettings.log_to_file)
 	_check_voice.set_pressed_no_signal(GameSettings.voice_enabled)
 	_check_behavior.set_pressed_no_signal(GameSettings.behavior_log)
+	_check_windowed.set_pressed_no_signal(GameSettings.display_mode == GameSettings.MODE_WINDOWED)
+	_check_fullscreen.set_pressed_no_signal(GameSettings.display_mode == GameSettings.MODE_FULLSCREEN)
+	_check_borderless.set_pressed_no_signal(GameSettings.display_mode == GameSettings.MODE_BORDERLESS)
 	# 布局转储与写文件都从属于「详细日志」，关掉时置灰而不是隐藏
 	var enabled := GameSettings.verbose_log
 	_check_dump.disabled = not enabled
