@@ -2,7 +2,7 @@
 ## 构建一艘演示船 + 管线 + 两名乘员，实例化现有占位视图；不自动退出。
 ## 数据层仍是纯 RefCounted，这里只负责把数据映射到场景树。
 ## UI 全部在 CanvasLayer("UI") 里，摄像机平移缩放不影响界面。
-## 〔关联导览〕读取 → defs/**/*.json（经 DefDatabase）、assets/config/pawn/*.json、scenes/{ship,pawn,ui/demo_panel}.tscn
+## 〔关联导览〕读取 → defs/**/*.json（经 DefDatabase）、assets/config/pawn/*.json、core/scene_refs.gd（场景 PackedScene 常量）
 ## 产出 → 场景树视图、30 Hz 主循环、输入指令流、UI 刷新；世界构建见 _build_world
 ## 调用方 → project.godot 启动链 title.tscn → game.tscn（本脚本为根节点脚本）
 ## 扩展点 → 新系统挂 _process 累加器或 _step_*；新增 UI 必须挂 UI(CanvasLayer 2)
@@ -10,8 +10,8 @@ extends Node2D
 class_name GameScreen
 
 const TITLE_SCENE := "res://scenes/title.tscn"
-## 模拟步长：30 ticks / 现实秒；1 游戏天 = 30000 ticks（WorldClock）
-const STEP_SECONDS := 1.0 / 30.0
+## 模拟步长：唯一来源 core/simulation.gd::DEFAULT_TICK_HZ；1 游戏天 = 30000 ticks（WorldClock）
+const STEP_SECONDS := 1.0 / Simulation.DEFAULT_TICK_HZ
 ## 建造速度：每点 Construction 能力每秒推进的工作量
 const BUILD_RATE := 2.0
 ## 拆除返还比例：抄 RimWorld BuildableDef.resourcesFractionWhenDeconstructed = 0.5
@@ -346,7 +346,7 @@ func _first_walkable(from: Vector2i) -> Vector2i:
 
 
 func _build_views() -> void:
-	var ship_scene := load("res://scenes/ship.tscn") as PackedScene
+	var ship_scene: PackedScene = SceneRefs.SHIP
 	var ship := ship_scene.instantiate() as ShipView
 	add_child(ship)
 	ship_view = ship
@@ -378,7 +378,7 @@ func _build_views() -> void:
 	# 管线层默认关闭（RimWorld 式覆盖层），按 P 才显示
 	pipe_view.set_layer_visible(false)
 
-	var pawn_scene := load("res://scenes/pawn.tscn") as PackedScene
+	var pawn_scene: PackedScene = SceneRefs.PAWN
 	for subject in crew:
 		var pawn := subject as Pawn
 		var view := pawn_scene.instantiate() as PawnViewLayers
@@ -418,7 +418,7 @@ func _build_views() -> void:
 	add_child(structure_labels)
 	structure_labels.configure(grid, db, ship, ui_font)
 
-	var panel_scene := load("res://scenes/ui/demo_panel.tscn") as PackedScene
+	var panel_scene: PackedScene = SceneRefs.DEMO_PANEL
 	var panel := panel_scene.instantiate() as DemoPanel
 	ui_root.add_child(panel)
 	panel.offset_left = 1210.0
@@ -1624,8 +1624,9 @@ func _on_build_command(command: String) -> void:
 				hint_label.text = "拆除模式：左键点建筑即拆（返还 50%），右键或 Esc 退出"
 
 
-## 拆除模式点格子：拆该格最上面一层（设施 / 门 / 墙 / 基架），按造价返还
-func _on_demolish_requested(cell: Vector2i) -> void:
+## 拆除统一入口：拆该格最上面一层（设施 / 门 / 墙 / 基架），按造价返还，作废同格待建任务。
+## 两个调用方语义一致；layer 为按层拆除保留位，当前 -1 由 remove_build_at 取最上层。
+func _demolish_at(cell: Vector2i, layer: int = -1) -> void:
 	if grid == null:
 		return
 	var origin := cell
@@ -1654,31 +1655,14 @@ func _on_demolish_requested(cell: Vector2i) -> void:
 	print("[Build] 拆除 %s (%d,%d)" % [removed, origin.x, origin.y])
 
 
-## 拆除设施：按 buildCost × DEMOLISH_REFUND 还给所在格，同格的待建任务一并作废。
+## 建筑栏「拆除」命令入口（build_ghost.demolish_requested）。
+func _on_demolish_requested(cell: Vector2i) -> void:
+	_demolish_at(cell)
+
+
+## 右键菜单「拆除」入口；语义与命令入口一致，不再单独实现。
 func _demolish_structure(cell: Vector2i) -> void:
-	var def_name := grid.structure_name_at(cell)
-	if def_name.is_empty():
-		return
-	var origin := grid.structure_origin(cell)
-	var def := db.get_def(def_name)
-	var refund := PackedStringArray()
-	if def != null:
-		var cost: Dictionary = def.get_field("buildCost", {})
-		for key in cost.keys():
-			var amount := int(round(float(cost[key]) * DEMOLISH_REFUND))
-			if amount > 0:
-				grid.add_item(origin, str(key), float(amount))
-				refund.append("%s×%d" % [str(COST_LABELS.get(str(key), str(key))), amount])
-	for job in build_queue.jobs.duplicate():
-		if job["origin"] == origin:
-			build_queue.remove(int(job["id"]))
-	grid.set_structure(origin, "", true)
-	_on_world_changed()
-	if message_log != null:
-		message_log.push("拆除 %s，返还 %s" % [
-			Loc.def_label(def_name, db),
-			"、".join(refund) if not refund.is_empty() else "无"], MessageLog.KIND_INFO)
-	print("[Build] 拆除 %s (%d,%d)" % [def_name, origin.x, origin.y])
+	_demolish_at(cell)
 
 
 func _return_to_title() -> void:

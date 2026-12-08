@@ -46,7 +46,7 @@ func _spawn(entry: Dictionary) -> void:
 	pawn.cell = entry["cell"]
 	pawn.pos = Vector2(entry["cell"]) + Vector2(entry["offset"]) / FrameGrid.CELL_SIZE
 	pawn.behavior_state = str(entry["state"])
-	var scene := load("res://scenes/pawn.tscn") as PackedScene
+	var scene: PackedScene = SceneRefs.PAWN
 	var view := scene.instantiate() as PawnViewLayers
 	world.add_child(view)
 	view.bind(pawn)

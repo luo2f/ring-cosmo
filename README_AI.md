@@ -52,14 +52,15 @@
 
 ### 1.5 文件登记
 
-新建 `.gd`、`.tscn`、`.py`、`.json`、`.md` 文件，必须在 §4 登记职责。
+新建 `.gd`、`.tscn`、`.py`、`.json`、`.md` 文件，必须在 §4 登记职责，登记一律写相对路径。
 
 ```
 python tools/check_file_registry.py        # 校验，未登记返回 1
 python tools/check_file_registry.py --fix  # 自动写入附录待补条目
+python tools/gen_project_map.py            # 重生成 16 篇与 project_map.json
 ```
 
-退出码 0 方可交付。
+判定：正文命中相对路径，或文件名在全工程唯一且命中；同名文件不互相顶替。扫描含 `addons/`、`art/rigs/`、`assets/config/`。退出码 0 方可交付。
 
 ### 1.6 开工检查
 
@@ -139,6 +140,7 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `game_settings.gd` | 运行时设置（autoload `GameSettings`）：`user://settings.cfg` 持久化；debug（详细日志 / 布局转储 / 写文件）、audio（语音）、display（窗口模式 windowed/fullscreen/borderless，`apply_display_mode()` 启动与切换时应用）；`--verbose` / `--no-verbose` 只改本次运行 |
 | `debug_log.gd` | 调试日志（autoload `DebugLog`）：info 恒输出、detail 仅详细模式；详细模式写 `user://logs/run_*.log`；`dump_world()` 一次输出环境 / Def 统计 / 布局 ASCII / 舱室表 / 设施落位 / 敌舰抽样 |
 | `loc.gd` | 运行时本地化：`lang/zh_CN.json` 读成字典（Godot 翻译文件只认 csv/po/mo/translation，json 需自查）；`Loc.t(key)`、`Loc.def_label(defName, db)` |
+| `core/scene_refs.gd` | 场景与贴图路径单一引用表：4 个 `preload` 场景常量 + 2 个贴图路径常量；调用方 `scenes/main.gd`、`view/game_screen.gd`、`view/pawn_preview.gd`、`view/ship_view.gd` |
 
 ### 4.3 game/
 
@@ -223,6 +225,7 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `frame_preview.gd` | 基架变体预览板，调试遗留 |
 | `demo_panel.gd` | 侧栏文本框 |
 | `pipe_menu.gd` | 管线菜单 |
+| `view/README.md` | view/ 逻辑分组与命名规范；32 个脚本物理位置不变 |
 
 ### 4.5 scenes/
 
@@ -261,8 +264,8 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `narrative.py` | 叙事文本生成 |
 | `shipgen.py` | 船体随机生成 |
 | `preview_pawn.py` | 角色部件预览拼图 |
-| `addons/pawn_rig_editor/` | Pawn Rig 编辑器插件（EditorPlugin + 停靠面板，Godot 编辑器内启用）：贴图父子树（场景树原生）、定点添加/编辑（精确坐标输入 + 视口鼠标选点，坐标实时显示）、跨图点连接（内置 `RemoteTransform2D`）、`AnimationPlayer` 关键帧动画（时间轴/插值补齐用 Godot 内置动画面板）、⑥资源库（分文件夹折叠子菜单 + 流式正方形格子，双击/拖拽添加）；rig 存 `.tscn`（用户成品见 `art/rigs/`） |
-| `check_file_registry.py` | 文件登记校验，`--fix` 自动写入附录 |
+| `check_file_registry.py` | 文件登记校验：扫描 `addons/art/rigs/assets/config`，相对路径优先判定，`--fix` 自动写入附录 |
+| `tools/gen_project_map.py` | 工程导航生成器：静态扫描 autoload / signal / `res://` / Def 键 / `.tscn` 节点树，输出 `docs/16-工程导航.md` 与 `docs/project_map.json`（生成物，禁止手改） |
 | `balance_report.py` | 数值总览生成器：从 `defs/` 与代码常量汇总，输出 `docs/11-数值总览.md`，改数值后重跑 |
 | `voice_preview.gd` | 语音预览：合成六条固定样例，打印时长 / 峰值 / RMS，WAV 写 `_debug/voice/` 供外部验频谱 |
 | `ship_preview.gd` | 敌舰布局预览：按三条 `ShipGenRuleDef` 各生成一艘，打印 ASCII 图、设施落位与统计 |
@@ -354,12 +357,12 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 
 ### 4.10 docs/
 
-人类检索用文档库。每篇固定四段：定位 / 已做 / 待做 / 可发展方向。
+人类检索用文档库。分两层：`docs/design/` 记设计意图与实现偏离（只在意图变化或出现新偏离时改），`docs/` 00–16 记当前实现（随代码同步）。三段（待做 / 已知缺陷 / 可发展方向）只写 00 篇，各系统篇只在文末留指针。
 
 | 文件 | 职责 |
 |---|---|
 | `docs/README.md` | 文档库索引：篇目表、按问题找文档、维护规则 |
-| `docs/00-进度与路线.md` | 全局快照、系统成熟度、已做待做、可发展方向、下一步分层优先级与开工顺序（合并原 00 与 10） |
+| `docs/00-进度与路线.md` | 全局快照、系统成熟度、已做、全部待做（§4.5 分系统）、已知缺陷（§4.6）、可发展方向（§9）、优先级与开工顺序；各系统篇的缺口只在此汇总（合并原 00 与 10） |
 | `docs/01-架构与运行.md` | 目录分工与红线、运行时配置、三阶段帧、30 Hz、时间系统、Def 驱动、本地化、渲染分层、坐标换算 |
 | `docs/02-船体与建造.md` | FrameGrid 六层、基架/地板/墙/门外观、形状系统与 sha256 缓存、寻路舱室、建造队列、管线与伤害 |
 | `docs/03-乘员与AI.md` | Pawn 四层、真实/宣称属性、权限三分支与服从分、plan/apply 闭环、表现、主场景实际行为 |
@@ -370,9 +373,218 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `docs/08-RimWorld借鉴.md` | RimWorld 借鉴单一汇总：本机源码概念对照/已抄/没抄/深挖、开源 mod 库、公开文章机制、优先级与版权边界（合并原 08 与 14） |
 | `docs/09-小人语音.md` | 哔哔啵啵：原理、参数表、移植对照与逐采样证据、男女基础/随机参数/固化、播放/气泡/台词、API 速查、扩展方向 |
 | `docs/11-数值总览.md` | **脚本生成，不要手改**：需求衰减与阈值、设施造价/工时/恢复、单位属性、状态效果、工种、平衡观察 |
-| `docs/12-脚本与算法总盘点.md` | 逐脚本功能与弊端、语音链路算法、规模快照、算法清单、职责重叠与可合并分析（合并原 12 与 13） |
 | `docs/15-系统流程与循环.md` | 全部流程/循环 A→B→C 逐步落点：读/调用文件:函数、作用行为、去向、回边；附文件→流程反查表 |
+| `docs/16-工程导航.md` | **脚本生成，不要手改**：场景引用单一来源、节点树、signal / autoload / Def 字符串键、数据文件、接手路径（由 `tools/gen_project_map.py` 生成） |
+| `docs/project_map.json` | **脚本生成，不要手改**：16 篇的机器可读依赖索引 |
 | `docs/HANDOFF.md` | 工程交接：开工前必读、工程入口、进度快照、强制工作流、验证命令、Git 使用、Godot 编辑器关联导览、已知缺口、下一步建议、注意事项（唯一交接文档） |
+| `docs/design/D1-游戏概念书.md` | 设计层：定位、三大体验支柱、七条卖点、实现对照、设计演进 |
+| `docs/design/D2-核心循环设计.md` | 设计层：三层循环、七条资源链、危机咬合、循环实测 |
+| `docs/design/D3-系统设计spec.md` | 设计层：Def 契约与各系统数据结构、算法；每章末附「实现落点与偏离」 |
+| `docs/design/D4-Demo范围表.md` | 设计层：做 / 简化 / 不做边界、13 项验收清单、范围实测、漂移记录 |
+| `docs/design/D5-技术方案.md` | 设计层：实际目录树、技术路线偏离、M0–M6 里程碑实测、文档体系 |
+| `docs/design/D6-交接文档.md` | 设计层：现状快照、工具链命令、校验状态、未拍板决策、已知的坑 |
+
+设计层口径：D1–D6 记录「原设计是什么、为什么改、改到哪」，不描述当前细节；与实现层矛盾时以实现层为准。原件（2026-11-28 v1.0）留存在工程外 `RingCosmo/_docs_archive/RingCosmo/` 作历史基线。
+
+### 4.11 addons/
+
+| 文件 | 职责 |
+|---|---|
+| `addons/README.md` | addons/ 目录职责与命名规范 |
+| `addons/pawn_rig_editor/plugin.cfg` | 插件清单 |
+| `addons/pawn_rig_editor/pawn_rig_editor.gd` | EditorPlugin：挂右侧停靠面板、转发画布输入 |
+| `addons/pawn_rig_editor/editor_panel.gd` | 停靠面板 UI：贴图父子树、定点编辑、跨图点连接、AnimationPlayer、分类资源库 |
+
+---
+
+### 4.12 逐脚本边界与弊端
+
+口径：一句边界或弊端。功能与职责见 §4.1–§4.11 各目录表，此处不重复。
+
+#### 4.12.1 core/ 基础层
+
+| 脚本 | 边界与弊端 |
+|---|---|
+| `def_base.gd` | `object` / `array` 内部不递归校验；未知 `def_type` 报错后仍注册进表 |
+| `def_database.gd` | 全量加载无增量刷新；不扫 `mods/`（P3-3）；`object` 内的引用不解析 |
+| `simulation.gd` | Demo 期串行直通；阶段间共享可变状态未清理，正式多线程前须重构 |
+| `thread_pool.gd` | 空壳，未启动线程；正式多线程仅留接口 |
+| `save_manager.gd` | 无实现；世界状态无序列化、版本号、迁移函数 |
+| `key_bindings.gd` | 常量表，无重绑界面；设置面板不含键位项 |
+| `loc.gd` | 运行时只接中文，`en.json` 未接入；缺键回退显示 key 本身 |
+| `debug_log.gd` | 详细模式一次输出全量表格，开销大；只有 info / detail 两档，无分级过滤 |
+| `game_settings.gd` | 无音量 / 语言；命令行覆盖不落盘 |
+| `bibi_voice.gd` | 单一振荡器、无气声与情绪调制；详见 `docs/09-小人语音.md` §2 |
+| `voice_player.gd` | 去重键为 `speaker + 原文`；池满抢最旧无优先级；详见 `docs/09-小人语音.md` §7 |
+| `behavior_log.gd` | 默认关闭需手动开；分类键由 `game_screen` 传入，日志器不校验；无跨进程聚合 |
+| `voice_profile.gd` | 男女固定 50% 无权重；`scale` 不参与随机；存档未实现故不跨重启复现；详见 `docs/09-小人语音.md` §6 |
+#### 4.12.2 game/pawn/ 乘员层
+
+| 脚本 | 边界与弊端 |
+|---|---|
+| `pawn.gd` | 纯数据但语音种子与参数混入数据层；无序列化（存档禁区）；`voice_opts()` 返回字典引用 |
+| `intent.gd` | 无过期 / 取消语义；priority 只在生成时用，无运行时重排 |
+| `health.gd` | 只分轻伤 / 重伤两级；无治疗途径，无受伤 / 中毒 hediff |
+| `permission.gd` | 右键下令未过它（README_AI §7）；芯片无条件接受，无信任动态 |
+| `pawn_ai.gd` | 主循环未接 `plan/apply`（README_AI §7）；任务硬编码四处，P1-1 任务注册表未做 |
+| `nav_grid.gd` | 无群体避让；格间换向走斜线抄近路；大规模需区域寻路（P3） |
+| `need_seeker.gd` | 只按距离不排队；`occupied` 由 `game_screen` 每 tick 构建，耦合调用方；Social 无对应设施 |
+| `speech.gd` | 同一句可连续抽到；`kind` 只按 PawnKind 名过滤；情境优先级写死；详见 `docs/09-小人语音.md` §5 |
+| `work_settings.gd` | 只有「建造」参与派工；搬运 / 烹饪 / 医疗格子改了不生效 |
+| `hediff.gd` | 只有饥饿 / 缺氧 / 力竭三个；无受伤 / 中毒 / 治疗类 |
+| `stat_block.gd` | 装备 `statMods.moveSpeed` 未接入速度；`breakdown()` 只做展示不参与计算 |
+| `idle_behavior.gd` | 娱乐设施钩子空转（无 Joy Def）；小憩不恢复需求；动作是占位 |
+| `locomotion.gd` | 地形 `moveSpeedMultiplier` 与装备速度修正未接入；无群体避让；换向走斜线 |
+#### 4.12.3 game/ship/ 船体层
+
+| 脚本 | 边界与弊端 |
+|---|---|
+| `frame_grid.gd` | 形状只支持单一材质层；无「必须靠墙 / 可叠放」特殊格；墙无圆角与破损态 |
+| `structure_shape.gd` | 非 `$` 字符全按空处理；无多层材质 |
+| `shape_cache.gd` | 指纹变化即全量重建，无增量；缓存文件损坏需手动删 |
+| `ship_layout.gd` | 只支持矩形 + 整宽舱室，无真正多边形；不保证每舱都有功能设施（财富门槛过滤） |
+| `room_detector.gd` | 按墙 / 门边界判定，门开合影响连通；无层级舱室概念 |
+| `mass_calculator.gd` | 数值成立但未接主循环（§4.3） |
+| `ship_body.gd` | 同上，未接主循环 |
+| `pipe_grid.gd` | 按介质小写名（如 `"oxygen"`）存格而非 Def 名，易踩坑；贴图仍是 16 mask 占位线 |
+| `pipe_network.gd` | 无玩家布线 UI（P1-3）；连通只按格邻接 |
+| `power_system.gd` | 未接全船设备；无负载与优先级 |
+| `leak_system.gd` | 无雾 / 视觉表现 |
+| `explosion_system.gd` | 无火光表现 |
+| `damage_system.gd` | 只做到 wall 层；无修复途径 |
+| `fragment_system.gd` | 无视觉表现 |
+| `salvage.gd` | 无 UI 与表现 |
+| `turret.gd` | 无转向 / 开火 / 命中表现；未接战斗 |
+| `build_queue.gd` | 无暂停、无优先级排序、无手动指定建造工 |
+| `world_clock.gd` | 纯叙事刻度，不反推物理速度；无暂停与存档 |
+| `temperature.gd` | 不做热传导、泄漏与设备发热；行星天气未实现 |
+#### 4.12.4 narrative / sector / economy
+
+| 脚本 | 边界与弊端 |
+|---|---|
+| `game/narrative/wealth_calculator.gd` | 只做数值汇总，无 UI 展示；未接事件产出变化 |
+| `game/narrative/storyteller.gd` | 数值可跑，未接主循环（§4.3） |
+| `game/narrative/event_executor.gd` | 同上；无事件卡 / 通知条（P1-4） |
+| `game/sector/sector_gen.gd` | 无界面；形容词语气只反馈到财富 / 装备预算 |
+| `game/sector/navigation.gd` | 无界面与表现（§2） |
+| `game/economy/cooking.gd` | 无物品链与表现 |
+| `game/economy/logistics.gd` | 无物品链与表现 |
+#### 4.12.5 view/ 表现层
+
+| 脚本 | 边界与弊端 |
+|---|---|
+| `ship_view.gd` | 全占位贴图；墙无圆角 / 破损；设施无工作动画 |
+| `pipe_view.gd` | 16 mask 占位线；5 形态素材已按指令删除；无布线交互 |
+| `pawn_view_layers.gd` | sleep/nap 为程序化姿态；新 shape 须补 `_draw_part` 分支 |
+| `select_view.gd` | 无双击；多选只有纯文本名单；右键下令未过 `Permission.evaluate` |
+| `info_panel.gd` | 多选纯文本；`crew` 页签空；无批量操作 |
+| `build_panel.gd` | 分类不能收起；卡条不换行，同类设施超过 10 个会超出屏幕右边界；无搜索与排序 |
+| `build_ghost.gd` | 只显示可建性，不就地显示材料是否够（材料在 `game_screen` 入队时校验）；拆除模式仅显示单格红框，但点任意格拆整件多格设施 |
+| `build_queue_panel.gd` | 行数上限 6，超出只提示总数；无拖动排序 |
+| `work_panel.gd` | 只有建造生效；勾选模式把优先级压成开/关两态，需精细模式才能设 1–4 |
+| `message_log.gd` | 最多 12 条；无点击展开；避让靠调用方读高度，不是自动布局 |
+| `bottom_bar.gd` | 常量表未落 Def；`crew` 页签空 |
+| `crew_strip.gd` | 头像为纯色几何占位，无真实肖像；状态取 `behavior_state`，不读心情阈值细分 |
+| `cursor_temperature.gd` | 位置从 InputEvent 取（不读 get_mouse_position），不能反映真实光标瞬态；只显示该格，不显示热源/设备热量 |
+| `health_view.gd` | 能力项是项目口径推导值，不是 RimWorld 的 12 项全套；只有轻/重伤两级，无逐条伤情列表 |
+| `resource_column.gd` | 无资源上限 / 变化趋势；颜色只能写死十六进制，没有图标 |
+| `need_bars.gd` | 只显示 `pawn.needs` 里存在的项；无悬停说明、无历史曲线 |
+| `pawn_hover_card.gd` | 只认屏幕距离 22px，无延迟计时（RimWorld 是 0.35s）；不显示技能与关系 |
+| `bio_window.gd` | 角色页栏位恒空（无部位映射）；记录页无数据（未埋点）；不能拖拽/缩放窗口 |
+| `status_corner.gd` | 环境文本为常量「深空 · 真空 · 环境 -270°C」（世界观占位，接近行星的天气未实现）；警告只看 3 项需求，无点击展开。源码第 82 行注释仍残留「季节天气占位」字样 |
+| `speech_layer.gd` | 超过 4 次避让仍重叠；每帧全量 `queue_redraw`；详见 `docs/09-小人语音.md` §8 |
+| `settings_panel.gd` | 无音量 / 语言；点外部或 Esc 关闭 |
+| `float_menu.gd` | 只有「前往 / 拆除」，无实际禁用用例；无指派 / 优先级项 |
+| `camera_rig.gd` | 无旋转；平移键状态与掩码三重兜底，改动易回归 |
+| `structure_labels.gd` | 只画名字，无状态 / 进度；每帧重绘 |
+| `sector_view.gd` | 数值可跑，无交互界面 |
+| `game_screen.gd` | 单核串行；逻辑集中在 `_step_*`；无 UI 交互回归自检 |
+| `title_screen.gd` | 无「继续游戏」（存档禁区） |
+| `pawn_preview.gd` | 调试用，不进游戏 |
+| `frame_preview.gd` | 调试遗留，无场景引用（§4.4） |
+| `demo_panel.gd` | 早期调试残留 |
+| `pipe_menu.gd` | 占位菜单，无完整布线交互 |
+| `restrict_panel.gd` | 只对芯片生效；跨午夜窗口在 `game_screen` 判定，面板不显示窗口有效性 |
+#### 4.12.6 scenes/ 与 tools/
+
+| 脚本 | 边界与弊端 |
+|---|---|
+| `scenes/main.gd` | 只做 headless 数值，不含 UI 交互回归；Def 规模断言写死 139/33，加 Def 要改；退出有 ObjectDB 泄漏警告 |
+| `tools/shot_on_arg.gd` | 只截图，无交互自动化；用户参数须放 `--` 之后 |
+| `tools/parity_check.gd` | 只打印，需人工 diff，无自动断言 |
+| `tools/ship_preview.gd` | 只打印，无断言 |
+| `tools/voice_preview.gd` | 样例仍用旧 `fish` / `lumo`，不覆盖男女新基础；峰值与 RMS 只打印，无阈值断言 |
+
+### 4.13 关键算法与参数
+
+按算法给出「落点 → 做法 → 关键参数」。这些常量散在代码里，不在 `defs/` 中，故 `docs/11` 不收录。
+
+
+#### 4.13.1 数据管道与仿真
+
+
+| 算法 | 落点 | 做法 | 关键参数 |
+|---|---|---|---|
+| Def 分派与引用解析 | `def_database.gd` | 按 `def_type` 实例化 `RingDef`，唯一性校验，引用字段延迟解析 | 34 类型，150 Def |
+| 三阶段帧 | `simulation.gd` | 决策/执行/收尾分函数，固定步长累加 | 30 Hz，单次最多 8 步 |
+| 世界时钟 | `world_clock.gd` | tick 累加换算日/月/年 | 30000 ticks/天，30 天/月 |
+| 属性管道 | `stat_block.gd` | `(base + Σoffset) × Πfactor`，part 来自 hediff 与心情 | 心情 factor 夹 0.8–1.0 |
+| 权限裁决 | `permission.gd` | 服从分阈值三分支 + 可见理由 | 接受 0.65 / 打折 0.40 |
+
+#### 4.13.2 船体与建造
+
+
+| 算法 | 落点 | 做法 | 关键参数 |
+|---|---|---|---|
+| 基架选块 | `ship_view.gd::_frame_tile_name` | 四邻掩码选 31 变体，与 `autotile.py` 对拍 | 256 组合 |
+| 墙邻接 | `gen_wall_tiles.py` | 每格独立方块，连接侧不收边，仅南侧暴露画前脸 | 16 mask，N=1/E=2/S=4/W=8 |
+| 形状解析与旋转 | `structure_shape.gd` | `$` 占据、归一到左上、90° 顺时针 `(x,y)→(h-1-y,x)` | 凹形成立 |
+| 形状缓存 | `shape_cache.gd` | 拼 shape 文本算 sha256，未变命中缓存 | `user://cache/structure_shapes.json` |
+| 舱室识别 | `room_detector.gd` | flood fill 按可通行且非墙/门连通块，按设施推断功能 | 门格阻断 |
+| 寻路 | `nav_grid.gd` | AStar2D 格网，增量连接/断开 | — |
+| 建造派工 | `game_screen._pick_builder` | 按工作优先级取人，同级比距离，施工点取形状外沿最近可走格 | `BUILD_RATE=2.0` |
+| 建造经济 | `game_screen._on_build_requested/_refund_build` | 入队扣料、不足拒单、取消全额退、拆除返 50% | `DEMOLISH_REFUND=0.5` |
+| 管线连通 | `pipe_network.gd` | 按介质做连通块，`are_connected`/`component_of` | 5 介质 |
+| 血量分派 | `damage_system.gd` | 格级→管线→殉爆统一入口 | 殉爆半径 1、上限 3 级 |
+| 质量汇总 | `mass_calculator.gd` | 格质量加权求总质量、质心、惯量 | — |
+| 船体积分 | `ship_body.gd::integrate` | 推力/冲量 → 速度/角速度 → 位姿 | 按 `time_scale` 推进 |
+
+#### 4.13.3 乘员行为
+
+
+| 算法 | 落点 | 做法 | 关键参数 |
+|---|---|---|---|
+| 需求衰减 | `game_screen._tick_needs_and_hediffs` | `decayRate × dt × 0.002`，睡/闲置减半 | `NEED_DECAY_SCALE=0.002` |
+| 需求自助 | `need_seeker.gd` | 挑最缺需求→找最近可用设施→逐秒恢复→到阈值收工 | `seekBelow`/`satisfiedAt` |
+| 状态效果同步 | `pawn.sync_hediffs` | 需求低于阈值施加，回升移除，返回变化串 | 饥饿 0.2 / 缺氧 0.2 / 休息 0.15 |
+| 连续位移 | `locomotion.gd` | 按米/秒消费路径，一次可跨多格 | 1 格=1 米，人类 1.4 m/s，上限 3 格 |
+| 视图插值 | `pawn_view_layers.gd` | `prev.lerp(cur, interp)` 固定步长，走路相位按视觉位移 | 1 tick 视觉延迟 |
+| 氧气供给 | `game_screen._refresh_oxygen_supply` | 房间内管道 BFS 连通供氧设施即供氧，氧气回升 | +0.004/秒 |
+| 作息判定 | `game_screen._apply_schedule` | 入睡窗口（含跨午夜）内找空床，起床唤醒 | 玩家指令优先 |
+
+#### 4.13.4 语音链路
+
+
+| 算法 | 落点 | 做法 | 关键参数 |
+|---|---|---|---|
+| 加权取词 | `speech.gd::line_for` | 按 category 过滤、kind 限定种族，权重累加后随机 | 18 条台词 |
+| 情境推导 | `speech.gd::category_of` | Suffocating→Hungry→Exhausted→working→idle 固定优先级 | — |
+| 声线采样固化 | `voice_profile.gd::build` | 基础深拷贝，ranges 逐字段 `randf_range`，detune 并入音阶 | 8 字段，种子可复现 |
+| 确定性哈希 | `bibi_voice.gd::text_hash` | `(h×31 + codepoint) % 9973`，种子 7 | 同字恒同声 |
+| 单字合成 | `bibi_voice.gd::_emit_syllable` | polyBLEP 锯齿→双 SVF 带通（1.0:0.7）→5 ms 起音/25 ms 收尾 | 44.1 kHz，16 位 |
+| 滤波系数 | `bibi_voice.gd::_svf_coef` | `f = 2·sin(π·min(fc, sr/6)/sr)`，每声算一次，与原版逐采样等价 | Q 固定 4/5 |
+| 播放调度 | `voice_player.gd::say` | 同人同句 1.5 s 去重、同人再开口打断、3 播放器池 | 128 条缓存 |
+| 气泡避让 | `speech_layer.gd` | 240 px 折行，矩形相交才上移 24 px，最多 4 次 | 停留 = 时长 + 0.7 s |
+
+#### 4.13.5 叙事与星域
+
+
+| 算法 | 落点 | 做法 | 关键参数 |
+|---|---|---|---|
+| 叙事强度 | `storyteller.gd::tick` | 按难度曲线随时间抬强度，事件偏置 | Dramatic 自检 1.04 |
+| 事件落地 | `event_executor.gd::execute` | 按财富与难度挑事件，落为格级伤害/管线损伤/泄漏 | 固定 seed 可复现 |
+| 星域生成 | `sector_gen.gd::generate` | 同 seed 同结果，类型限三类 | empty/asteroid/debris |
+| 烹饪/物流 | `cooking.gd`/`logistics.gd` | 配方扣料产出；格到格自动搬运 | 自检 3.0 |
 
 ---
 
@@ -382,7 +594,7 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 |---|---|
 | 新增设施 | `defs/ship/structures.json` 加条目（含 `workAmount` / `size` / `category` / `uiOrder`）→ `validate_defs.py` → 建筑面板对应分类页签自动出现；代码里放置调 `grid.set_structure(pos, name, false, rotation)` |
 | 新增建筑分类 | `defs/ui/build_categories.json` 加条目（`order` 升序 + `label` i18n 键）→ 两个语言包各补一条 → 有设施挂到该分类后页签自动出现 |
-| 拆除建筑 | 建筑面板卡条最左的「拆除」常驻卡 → 进拆除模式 → 左键点任意格拆掉最上面一层（设施→门→墙→基架），按 `buildCost × 0.5` 返还；右键 / Esc / 「取消」退出。逻辑入口 `game_screen._on_demolish_requested` |
+| 拆除建筑 | 建筑面板卡条最左的「拆除」常驻卡 → 进拆除模式 → 左键点任意格拆掉最上面一层（设施→门→墙→基架），按 `buildCost × 0.5` 返还；右键 / Esc / 「取消」退出。逻辑入口 `game_screen._demolish_at`（右键 `_demolish_structure` 与命令 `_on_demolish_requested` 都转调它） |
 | 新增物资类型 | `defs/items/items.json` 加 `ItemDef`（`label` / `color` 十六进制 / `order` / `stackLimit`）→ 两个语言包补 `def.ItemDef.<名字>.label` → 左上资源列自动出现该行（读取 `grid.total_items(defName)`） |
 | 新增舱室预设 | `defs/ship/room_presets.json` 加条目（`roomFunction` 指向 RoomFunctionDef、`tier`、`alwaysRequired`、`wealthThreshold`、`fixtures`）→ 两个语言包补 `def.RoomPresetDef.<名字>.label` → 布局器自动排入 |
 | 改建造判定 | 只改 `game/ship/frame_grid.gd::can_place_structure`：形状每格都在界内、有基架、无墙、无门、无其它设施 |
@@ -394,7 +606,7 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | 改选块规则 | 改 `autotile.py`（含 `--selftest`）→ 同步 GDScript → `parity_check.gd` 对拍 |
 | 新增界面节点 | 改 `scenes/game.tscn`，Control 设 `mouse_filter = 2` |
 | 改乘员行为 | 数据侧 `game/pawn/pawn_ai.gd`；表现侧 `game_screen.gd::_step_pawns` |
-| 改时间节拍 | `game_screen.STEP_SECONDS` 与 `core/simulation.gd::DEFAULT_TICK_HZ` 两处必须同频；衰减/建造/使用都是秒语义不用动。改游戏天长度只改 `world_clock.TICKS_PER_DAY`，重跑 `balance_report.py` |
+| 改时间节拍 | 只改 `core/simulation.gd::DEFAULT_TICK_HZ`（唯一来源）；`game_screen.STEP_SECONDS` 引用它。衰减/建造/使用都是秒语义不用动。改游戏天长度只改 `world_clock.TICKS_PER_DAY`，重跑 `balance_report.py` |
 | 改作息默认值 | `Pawn.sleep_hour` / `wake_hour` 字段默认值（`game/pawn/pawn.gd`）；面板只改运行时 |
 | 改氧气规则 | `game_screen.OXYGEN_RESUPPLY_RATE` 与 `_refresh_oxygen_supply`；管道布线在 `_build_world` |
 | 加自运行观察 | 命令行 `--autorun-days=N`：5 倍速静音跑到第 N 天，行为日志落盘后自动退出 |
@@ -413,7 +625,7 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | 调数值 | 改 `defs/` 对应条目 → `python tools/balance_report.py` 重新生成 11 篇 → `validate_defs.py` |
 | 加一类底部标签 | `view/bottom_bar.gd` 的 `TABS` 追加 `{id, label, key}` → `game_screen._apply_tab` 里补该 id 的面板开关（新面板挂 `ui_root` 后把 `position.y = bottom_bar.panel_top() - size.y`）→ `KeyBindings.HINTS` 补快捷键名 |
 | 加设置项 | `core/game_settings.gd` 加字段 + `load_settings` / `save_settings` 各加一行 + `set_xxx()`；`view/settings_panel.gd` 加控件并在 `_sync()` 里回填 |
-| 改文档 | 改 `docs/` 对应篇，同步 §4.10 与 `docs/README.md` 篇目表 |
+| 改文档 | 改 `docs/` 对应篇，同步 §4.10 与 `docs/README.md` 篇目表；生成物（`docs/11`、`docs/16`、`docs/project_map.json`）重跑对应脚本，禁止手改 |
 
 ---
 
@@ -470,8 +682,8 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 - 敌舰生成只产出布局与设施，未接战斗、事件、威胁评估。
 - 布局器不保证「每个舱室都有功能设施」：财富门槛过滤掉厨房后，只剩卧室的船也合法。
 - 船体物理：`ShipBody` 已驱动视图位姿、相机双模式与跟随开关已实现；无推进输入，船默认静止，质量数值不产生运动。
-- 时间系统：`core/simulation.gd` 的三阶段帧未被主场景采用，`game_screen._process` 另有一套 30 Hz 累加器。
-- 临时验收图集中在 `RingCosmo/ring-cosmo/_screenshots/`（43 张），非运行时资产。
+- 时间系统：`core/simulation.gd` 的三阶段帧未被主场景采用；`game_screen._process` 另有一套 30 Hz 累加器。两处频率常量已统一为 `Simulation.DEFAULT_TICK_HZ`，`advance()` 接线未做。
+- 临时验收图集中在 `RingCosmo/ring-cosmo/_screenshots/`（46 张），非运行时资产。
 
 ---
 

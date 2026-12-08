@@ -60,8 +60,8 @@ func bind_build_queue(queue: BuildQueue) -> void:
 
 func _load_textures() -> void:
 	for mask in range(16):
-		wall_textures[mask] = load("res://art/placeholders/wall/mask_%d.png" % mask) as Texture2D
-	door_texture = load("res://art/placeholders/door.png") as Texture2D
+		wall_textures[mask] = load(SceneRefs.WALL_MASK_PATH % mask) as Texture2D
+	door_texture = load(SceneRefs.DOOR_PATH) as Texture2D
 	floor_texture = load(FLOOR_PATH) as Texture2D
 	for tile_name in FRAME_TILES:
 		var tex := load(FRAME_DIR + tile_name + ".png") as Texture2D

@@ -5,15 +5,21 @@ Ring Cosmo · 文件登记校验（READERS 用）
 规矩：**新增任何源码/场景/工具文件，必须在 `README_AI.md` 里写明它干什么。**
 本脚本扫描工程，找出「文件存在但 README 里没提」的条目，作为交付前的自检项。
 
-判定：README_AI.md 全文出现该文件的**文件名**即视为已登记。
+判定（按优先级）：
+  1. README 正文出现该文件的**相对路径**（如 `view/game_screen.gd`）→ 已登记；
+  2. 相对路径未出现，但**文件名在全工程唯一**且正文出现该文件名 → 已登记（兼容旧登记格式）；
+  3. 其余 → 未登记。
+同名文件不再互相顶替；新登记一律写相对路径。
 
 用法：
   python tools/check_file_registry.py          # 只报未登记
   python tools/check_file_registry.py -v       # 同时列出已登记
+  python tools/check_file_registry.py --fix    # 把未登记写进附录
 退出码：有未登记 = 1，全登记 = 0
 
 注意：`art/` 下的图片按组登记（明细看各目录 README），不逐个校验；
       `build/`、`.godot/`、`_screenshots/` 为产物或临时目录，跳过。
+      `SCAN_DIRS` 只列需要逐个登记的子目录根目录，不列 `art/`、`assets/` 整树。
 """
 
 import argparse
@@ -23,8 +29,9 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 README = os.path.join(ROOT, "README_AI.md")
 
-SKIP_DIRS = {".godot", "build", "_screenshots", "art", "assets", "bin", ".git", "__pycache__"}
-SCAN_DIRS = ["core", "game", "view", "scenes", "tools", "defs", "lang", "mods", "docs"]
+SKIP_DIRS = {".godot", "build", "_screenshots", "bin", ".git", "__pycache__"}
+SCAN_DIRS = ["core", "game", "view", "scenes", "tools", "defs", "lang", "mods", "docs",
+             "addons", "art/rigs", "assets/config"]
 EXTS = (".gd", ".tscn", ".py", ".json", ".md")
 
 
@@ -101,9 +108,14 @@ def main() -> int:
     body, _ = split_readme(text)
 
     files = collect()
+    name_counts = {}
+    for _rel, name in files:
+        name_counts[name] = name_counts.get(name, 0) + 1
+
     missing = []
     for rel, name in files:
-        if name in body or rel in body:
+        registered = (rel in body) or (name_counts[name] == 1 and name in body)
+        if registered:
             if args.verbose:
                 print("  ok   " + rel)
         else:
@@ -115,8 +127,9 @@ def main() -> int:
         return 0
 
     print("扫描 %d 个文件，正文已登记 %d，未登记 %d" % (len(files), len(files) - len(missing), len(missing)))
+    print("判定：相对路径命中，或文件名在全工程唯一且命中；同名文件不互相顶替")
     if missing:
-        print("\n未登记（跑 --fix 自动生成待补条目，或直接补进 §四 职责表）：")
+        print("\n未登记（补进 §4 职责表，一律写相对路径）：")
         for rel in missing:
             print("  - " + rel)
         return 1

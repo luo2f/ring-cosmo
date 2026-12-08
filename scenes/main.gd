@@ -256,7 +256,7 @@ func _ready() -> void:
 				passed = false
 			print("[PawnFactory] 3 人随机名字/外观/性格；属性总和=身份基准；不同种子有差异")
 
-		var pawn_scene := load("res://scenes/pawn.tscn") as PackedScene
+		var pawn_scene: PackedScene = SceneRefs.PAWN
 		if pawn_scene == null:
 			push_error("[M1] pawn.tscn 加载失败")
 			passed = false
@@ -334,7 +334,7 @@ func _ready() -> void:
 	if destroyed_layer != "wall":
 		push_error("[M2] 格级伤害未摧毁墙：%s" % destroyed_layer)
 		passed = false
-	var ship_scene := load("res://scenes/ship.tscn") as PackedScene
+	var ship_scene: PackedScene = SceneRefs.SHIP
 	if ship_scene == null:
 		push_error("[M2] ship.tscn 加载失败")
 		passed = false
@@ -630,7 +630,7 @@ func _ready() -> void:
 	add_child(pipe_view)
 	pipe_view.bind(pipes)
 	pipe_view.set_layer_visible(true)
-	var menu_scene := load("res://scenes/ui/pipe_menu.tscn") as PackedScene
+	var menu_scene: PackedScene = SceneRefs.PIPE_MENU
 	if menu_scene == null:
 		push_error("[M3] pipe_menu.tscn 加载失败")
 		passed = false
@@ -735,7 +735,7 @@ func _ready() -> void:
 	var sector_view := SectorView.new()
 	add_child(sector_view)
 	sector_view.bind(sector_a)
-	var panel_scene := load("res://scenes/ui/demo_panel.tscn") as PackedScene
+	var panel_scene: PackedScene = SceneRefs.DEMO_PANEL
 	if panel_scene == null:
 		push_error("[M4] demo_panel.tscn 加载失败")
 		passed = false

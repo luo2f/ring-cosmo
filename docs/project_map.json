@@ -1,0 +1,1238 @@
+{
+  "autoloads": [
+    {
+      "name": "ShotOnArg",
+      "path": "res://tools/shot_on_arg.gd"
+    },
+    {
+      "name": "GameSettings",
+      "path": "res://core/game_settings.gd"
+    },
+    {
+      "name": "DebugLog",
+      "path": "res://core/debug_log.gd"
+    },
+    {
+      "name": "Voice",
+      "path": "res://core/voice_player.gd"
+    }
+  ],
+  "counts": {
+    "connect_calls": 59,
+    "data_files": 43,
+    "def_keys": 8,
+    "res_paths": 19,
+    "scenes": 11,
+    "scripts": 94,
+    "signal_decls": 21
+  },
+  "data_files": [
+    "assets/config/pawn/default.json",
+    "assets/config/pawn/pawn_pools.json",
+    "defs/_schema.json",
+    "defs/content/events.json",
+    "defs/content/factions.json",
+    "defs/content/sectors.json",
+    "defs/content/ship_rules.json",
+    "defs/content/storytellers.json",
+    "defs/core/abilities.json",
+    "defs/core/needs.json",
+    "defs/core/traits.json",
+    "defs/items/items.json",
+    "defs/meals/meals.json",
+    "defs/modules/fire_programs.json",
+    "defs/pawns/bodies.json",
+    "defs/pawns/body_parts.json",
+    "defs/pawns/chips.json",
+    "defs/pawns/gear.json",
+    "defs/pawns/hediffs.json",
+    "defs/pawns/kinds.json",
+    "defs/pawns/races.json",
+    "defs/pawns/speech_lines.json",
+    "defs/pawns/voice_bases.json",
+    "defs/pawns/voice_random.json",
+    "defs/pawns/work_types.json",
+    "defs/ship/frames.json",
+    "defs/ship/pipes.json",
+    "defs/ship/room_functions.json",
+    "defs/ship/room_presets.json",
+    "defs/ship/salvage.json",
+    "defs/ship/structures.json",
+    "defs/ship/surfaces.json",
+    "defs/ui/build_categories.json",
+    "lang/en.json",
+    "lang/wordbanks/adjectives.json",
+    "lang/wordbanks/adverbs.json",
+    "lang/wordbanks/narrative_templates.json",
+    "lang/wordbanks/nouns.json",
+    "lang/wordbanks/verbs.json",
+    "lang/zh_CN.json",
+    "mods/example_mod/defs/extra_traits.json",
+    "mods/example_mod/mod.json",
+    "mods/example_mod/patches/tweaks.json"
+  ],
+  "main_scene": "res://scenes/title.tscn",
+  "scene_refs": [
+    {
+      "const": "SHIP",
+      "path": "res://scenes/ship.tscn"
+    },
+    {
+      "const": "PAWN",
+      "path": "res://scenes/pawn.tscn"
+    },
+    {
+      "const": "PIPE_MENU",
+      "path": "res://scenes/ui/pipe_menu.tscn"
+    },
+    {
+      "const": "DEMO_PANEL",
+      "path": "res://scenes/ui/demo_panel.tscn"
+    }
+  ],
+  "scenes": {
+    "art/rigs/pawn_default.tscn": {
+      "ext_resources": [
+        "res://art/placeholders/pawn_ratkin/body/Naked_Thin_east.png",
+        "res://art/placeholders/pawn_ratkin/body/Naked_Thin_north.png",
+        "res://art/placeholders/pawn_ratkin/body/Naked_Thin_south.png",
+        "res://art/placeholders/pawn_ratkin/face/Heads_Blank/RatkinheadPointy/Male/normal_east.png",
+        "res://art/placeholders/pawn_ratkin/face/Heads_Blank/RatkinheadPointy/Male/normal_north.png",
+        "res://art/placeholders/pawn_ratkin/face/Heads_Blank/RatkinheadPointy/Male/normal_south.png"
+      ],
+      "nodes": [
+        {
+          "name": "PawnRig",
+          "parent": "",
+          "type": "Node2D"
+        },
+        {
+          "name": "AnimationPlayer",
+          "parent": ".",
+          "type": "AnimationPlayer"
+        },
+        {
+          "name": "Naked_Thin_north",
+          "parent": ".",
+          "type": "Sprite2D"
+        },
+        {
+          "name": "normal_north",
+          "parent": "Naked_Thin_north",
+          "type": "Sprite2D"
+        },
+        {
+          "name": "Naked_Thin_south",
+          "parent": ".",
+          "type": "Sprite2D"
+        },
+        {
+          "name": "normal_south",
+          "parent": "Naked_Thin_south",
+          "type": "Sprite2D"
+        },
+        {
+          "name": "Naked_Thin_east",
+          "parent": ".",
+          "type": "Sprite2D"
+        },
+        {
+          "name": "normal_east",
+          "parent": "Naked_Thin_east",
+          "type": "Sprite2D"
+        }
+      ]
+    },
+    "art/rigs/pawn_rig_s.tscn": {
+      "ext_resources": [],
+      "nodes": [
+        {
+          "name": "PawnRig",
+          "parent": "",
+          "type": "Node2D"
+        },
+        {
+          "name": "AnimationPlayer",
+          "parent": ".",
+          "type": "AnimationPlayer"
+        }
+      ]
+    },
+    "scenes/frame_preview.tscn": {
+      "ext_resources": [
+        "res://view/frame_preview.gd"
+      ],
+      "nodes": [
+        {
+          "name": "FramePreview",
+          "parent": "",
+          "type": "Node2D"
+        }
+      ]
+    },
+    "scenes/game.tscn": {
+      "ext_resources": [
+        "res://view/camera_rig.gd",
+        "res://view/game_screen.gd"
+      ],
+      "nodes": [
+        {
+          "name": "GameScreen",
+          "parent": "",
+          "type": "Node2D"
+        },
+        {
+          "name": "Camera",
+          "parent": ".",
+          "type": "Camera2D"
+        },
+        {
+          "name": "BG",
+          "parent": ".",
+          "type": "CanvasLayer"
+        },
+        {
+          "name": "UI",
+          "parent": ".",
+          "type": "CanvasLayer"
+        },
+        {
+          "name": "Background",
+          "parent": "BG",
+          "type": "ColorRect"
+        },
+        {
+          "name": "TopLabel",
+          "parent": "UI",
+          "type": "Label"
+        },
+        {
+          "name": "ClockLabel",
+          "parent": "UI",
+          "type": "Label"
+        },
+        {
+          "name": "HintLabel",
+          "parent": "UI",
+          "type": "Label"
+        },
+        {
+          "name": "BackButton",
+          "parent": "UI",
+          "type": "Button"
+        }
+      ]
+    },
+    "scenes/main.tscn": {
+      "ext_resources": [
+        "res://scenes/main.gd"
+      ],
+      "nodes": [
+        {
+          "name": "Main",
+          "parent": "",
+          "type": "Node"
+        },
+        {
+          "name": "DecisionLog",
+          "parent": ".",
+          "type": "Label"
+        }
+      ]
+    },
+    "scenes/pawn.tscn": {
+      "ext_resources": [
+        "res://view/pawn_view_layers.gd"
+      ],
+      "nodes": [
+        {
+          "name": "Pawn",
+          "parent": "",
+          "type": "Node2D"
+        },
+        {
+          "name": "StatusLabel",
+          "parent": ".",
+          "type": "Label"
+        }
+      ]
+    },
+    "scenes/pawn_preview.tscn": {
+      "ext_resources": [
+        "res://view/pawn_preview.gd"
+      ],
+      "nodes": [
+        {
+          "name": "PawnPreview",
+          "parent": "",
+          "type": "Node2D"
+        }
+      ]
+    },
+    "scenes/ship.tscn": {
+      "ext_resources": [
+        "res://view/ship_view.gd"
+      ],
+      "nodes": [
+        {
+          "name": "Ship",
+          "parent": "",
+          "type": "Node2D"
+        }
+      ]
+    },
+    "scenes/title.tscn": {
+      "ext_resources": [
+        "res://assets/ui/title_bg.png",
+        "res://assets/ui/title_logo.png",
+        "res://view/title_screen.gd"
+      ],
+      "nodes": [
+        {
+          "name": "TitleScreen",
+          "parent": "",
+          "type": "Control"
+        },
+        {
+          "name": "Background",
+          "parent": ".",
+          "type": "TextureRect"
+        },
+        {
+          "name": "Logo",
+          "parent": ".",
+          "type": "TextureRect"
+        },
+        {
+          "name": "Menu",
+          "parent": ".",
+          "type": "VBoxContainer"
+        },
+        {
+          "name": "NewGame",
+          "parent": "Menu",
+          "type": "Button"
+        },
+        {
+          "name": "Continue",
+          "parent": "Menu",
+          "type": "Button"
+        },
+        {
+          "name": "Load",
+          "parent": "Menu",
+          "type": "Button"
+        },
+        {
+          "name": "Options",
+          "parent": "Menu",
+          "type": "Button"
+        },
+        {
+          "name": "Credits",
+          "parent": "Menu",
+          "type": "Button"
+        },
+        {
+          "name": "Quit",
+          "parent": "Menu",
+          "type": "Button"
+        },
+        {
+          "name": "ToastLabel",
+          "parent": ".",
+          "type": "Label"
+        },
+        {
+          "name": "VersionLabel",
+          "parent": ".",
+          "type": "Label"
+        },
+        {
+          "name": "HintLabel",
+          "parent": ".",
+          "type": "Label"
+        }
+      ]
+    },
+    "scenes/ui/demo_panel.tscn": {
+      "ext_resources": [
+        "res://view/demo_panel.gd"
+      ],
+      "nodes": [
+        {
+          "name": "DemoPanel",
+          "parent": "",
+          "type": "Panel"
+        },
+        {
+          "name": "Text",
+          "parent": ".",
+          "type": "Label"
+        }
+      ]
+    },
+    "scenes/ui/pipe_menu.tscn": {
+      "ext_resources": [
+        "res://view/pipe_menu.gd"
+      ],
+      "nodes": [
+        {
+          "name": "PipeMenu",
+          "parent": "",
+          "type": "Control"
+        },
+        {
+          "name": "ToggleButton",
+          "parent": ".",
+          "type": "Button"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "addons/pawn_rig_editor/editor_panel.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 7,
+      "def_keys": [],
+      "res_paths": [
+        "res://art/placeholders/pawn_ratkin"
+      ],
+      "signals": []
+    },
+    "addons/pawn_rig_editor/pawn_rig_editor.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [
+        "res://addons/pawn_rig_editor/editor_panel.gd"
+      ],
+      "signals": []
+    },
+    "core/behavior_log.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "core/bibi_voice.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "core/debug_log.gd": {
+      "autoload_refs": [
+        "GameSettings"
+      ],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "core/def_base.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "core/def_database.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [
+        "res://defs"
+      ],
+      "signals": [
+        "defs_loaded"
+      ]
+    },
+    "core/game_settings.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": [
+        "changed"
+      ]
+    },
+    "core/key_bindings.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "core/loc.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [
+        "res://lang/zh_CN.json"
+      ],
+      "signals": []
+    },
+    "core/save_manager.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "core/scene_refs.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [
+        "res://art/placeholders/door.png",
+        "res://art/placeholders/wall/mask_%d.png",
+        "res://scenes/pawn.tscn",
+        "res://scenes/ship.tscn",
+        "res://scenes/ui/demo_panel.tscn",
+        "res://scenes/ui/pipe_menu.tscn"
+      ],
+      "signals": []
+    },
+    "core/simulation.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "core/thread_pool.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "core/voice_player.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "core/voice_profile.gd": {
+      "autoload_refs": [
+        "Voice"
+      ],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/economy/cooking.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/economy/logistics.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/narrative/event_executor.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/narrative/storyteller.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/narrative/wealth_calculator.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/pawn/health.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/pawn/hediff.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/pawn/idle_behavior.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/pawn/intent.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/pawn/locomotion.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/pawn/nav_grid.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/pawn/need_seeker.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/pawn/pawn.gd": {
+      "autoload_refs": [
+        "Voice"
+      ],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/pawn/pawn_ai.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/pawn/pawn_factory.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [
+        "res://assets/config/pawn/pawn_pools.json"
+      ],
+      "signals": []
+    },
+    "game/pawn/permission.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/pawn/speech.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/pawn/stat_block.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/pawn/work_queue.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/pawn/work_settings.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/sector/navigation.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/sector/sector_gen.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/ship/build_queue.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/ship/damage_system.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/ship/explosion_system.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/ship/fragment_system.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [
+        "DriftingDebris"
+      ],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/ship/frame_grid.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/ship/leak_system.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/ship/mass_calculator.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/ship/pipe_grid.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/ship/pipe_network.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/ship/power_system.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/ship/room_detector.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/ship/salvage.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/ship/shape_cache.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/ship/ship_body.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/ship/ship_layout.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/ship/structure_shape.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/ship/temperature.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/ship/turret.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [
+        "ServiceRifle"
+      ],
+      "res_paths": [],
+      "signals": []
+    },
+    "game/ship/world_clock.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "scenes/main.gd": {
+      "autoload_refs": [
+        "Voice"
+      ],
+      "class_name": "",
+      "connect_count": 1,
+      "def_keys": [
+        "Bed",
+        "CrewChipped",
+        "CrewFree",
+        "Human",
+        "Rest"
+      ],
+      "res_paths": [],
+      "signals": []
+    },
+    "tools/parity_check.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "tools/ship_preview.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "tools/shot_on_arg.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "tools/voice_preview.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "view/bio_window.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 3,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": [
+        "closed"
+      ]
+    },
+    "view/bottom_bar.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 2,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": [
+        "tab_pressed"
+      ]
+    },
+    "view/build_ghost.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": [
+        "cancelled",
+        "demolish_requested",
+        "requested"
+      ]
+    },
+    "view/build_panel.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 5,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": [
+        "command_picked",
+        "item_picked",
+        "layout_changed"
+      ]
+    },
+    "view/build_queue_panel.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 4,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": [
+        "assign_requested",
+        "cancel_requested",
+        "pause_toggled",
+        "priority_changed"
+      ]
+    },
+    "view/camera_rig.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "view/crew_strip.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": [
+        "pawn_clicked"
+      ]
+    },
+    "view/cursor_temperature.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "view/demo_panel.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "view/float_menu.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": [
+        "closed"
+      ]
+    },
+    "view/frame_preview.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "view/game_screen.gd": {
+      "autoload_refs": [
+        "DebugLog",
+        "GameSettings",
+        "Voice"
+      ],
+      "class_name": "",
+      "connect_count": 18,
+      "def_keys": [
+        "Rest"
+      ],
+      "res_paths": [
+        "res://scenes/title.tscn"
+      ],
+      "signals": []
+    },
+    "view/health_view.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "view/info_panel.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 1,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "view/message_log.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "view/need_bars.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "view/pawn_hover_card.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "view/pawn_preview.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "view/pawn_view_layers.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [
+        "res://art/placeholders/pawn_ratkin/body/",
+        "res://assets/config/pawn/"
+      ],
+      "signals": []
+    },
+    "view/pipe_menu.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 1,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": [
+        "layer_toggled"
+      ]
+    },
+    "view/pipe_view.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [
+        "res://art/placeholders/pipe/%s/mask_%d.png"
+      ],
+      "signals": []
+    },
+    "view/resource_column.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "view/restrict_panel.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 4,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "view/sector_view.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "view/select_view.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": [
+        "context_requested",
+        "selection_changed"
+      ]
+    },
+    "view/settings_panel.gd": {
+      "autoload_refs": [
+        "DebugLog",
+        "GameSettings"
+      ],
+      "class_name": "",
+      "connect_count": 10,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": [
+        "closed"
+      ]
+    },
+    "view/ship_view.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [
+        "res://art/floor_frame_tile.png",
+        "res://art/frame_edges/"
+      ],
+      "signals": []
+    },
+    "view/speech_layer.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "view/status_corner.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 1,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "view/structure_labels.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "view/title_screen.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 2,
+      "def_keys": [],
+      "res_paths": [
+        "res://scenes/game.tscn",
+        "res://scenes/main.tscn"
+      ],
+      "signals": []
+    },
+    "view/work_panel.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": [
+        "priority_changed"
+      ]
+    }
+  }
+}
