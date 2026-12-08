@@ -7,7 +7,7 @@ extends Node2D
 class_name PawnViewLayers
 
 const TILE_SIZE: float = FrameGrid.CELL_SIZE
-const CELL_CENTER := Vector2(TILE_SIZE, TILE_SIZE) * 0.5
+const CELL_CENTER := Vector2(FrameGrid.CELL_SIZE, FrameGrid.CELL_SIZE) * 0.5
 
 const DEFAULT_STYLE := "default"
 const CONFIG_DIR := "res://assets/config/pawn/"

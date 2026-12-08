@@ -7,6 +7,21 @@ class_name FrameGrid
 
 const CELL_SIZE: float = 32.0
 
+
+## 局部像素坐标 → 格坐标。调用方各自换到自己的 local 系，换算只此一份。
+static func cell_at(local: Vector2) -> Vector2i:
+	return Vector2i(floori(local.x / CELL_SIZE), floori(local.y / CELL_SIZE))
+
+
+## 格坐标 → 该格左上角的局部像素矩形。
+static func cell_rect(at: Vector2i) -> Rect2:
+	return Rect2(Vector2(at) * CELL_SIZE, Vector2(CELL_SIZE, CELL_SIZE))
+
+
+## 格坐标 → 该格中心的局部像素坐标。
+static func cell_center(at: Vector2i) -> Vector2:
+	return (Vector2(at) + Vector2(0.5, 0.5)) * CELL_SIZE
+
 var size: Vector2i = Vector2i(8, 8)
 var cells: Dictionary = {}          # Vector2i -> {frame/floor/wall/door/structure/hp/inventory}
 var db: DefDatabase = null
@@ -358,29 +373,13 @@ func apply_damage(at: Vector2i, amount: float) -> String:
 
 ## 基架连通块（M3.5 分裂的数据基础）。
 func frame_components() -> Array:
-	var result: Array = []
-	var visited: Dictionary = {}
+	var seeds: Array = []
 	for at in cells.keys():
-		if visited.has(at) or str(cells[at]["frame"]).is_empty():
-			continue
-		var group: Array[Vector2i] = []
-		var queue: Array[Vector2i] = [at]
-		visited[at] = true
-		var head := 0
-		while head < queue.size():
-			var current: Vector2i = queue[head]
-			head += 1
-			group.append(current)
-			for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-				var next: Vector2i = current + offset
-				if visited.has(next) or not cells.has(next):
-					continue
-				if str(cells[next]["frame"]).is_empty():
-					continue
-				visited[next] = true
-				queue.append(next)
-		result.append(group)
-	return result
+		if not str(cells[at]["frame"]).is_empty():
+			seeds.append(at)
+	var can_enter := func(at: Vector2i) -> bool:
+		return cells.has(at) and not str(cells[at]["frame"]).is_empty()
+	return GridFlood.components(seeds, can_enter)
 
 
 func _cell(at: Vector2i) -> Dictionary:

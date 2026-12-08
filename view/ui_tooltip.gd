@@ -159,11 +159,7 @@ func _tokenize(text: String) -> Array[String]:
 
 func _draw() -> void:
 	var f := font if font != null else ThemeDB.fallback_font
-	var style := StyleBoxFlat.new()
-	style.bg_color = COLOR_BG
-	style.border_color = COLOR_BORDER
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(4)
+	var style := UiStyle.panel(COLOR_BG, COLOR_BORDER, 4)
 	draw_style_box(style, Rect2(Vector2.ZERO, size))
 	if not _title.is_empty():
 		draw_string(f, Vector2(PAD_X, PAD_Y + float(TITLE_SIZE)), _title,

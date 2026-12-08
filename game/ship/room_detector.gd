@@ -22,29 +22,16 @@ func recompute() -> void:
 	cell_to_room.clear()
 	if grid == null:
 		return
-	var visited: Dictionary = {}
+	var seeds: Array = []
 	for at in grid.cells.keys():
-		if visited.has(at) or not grid.is_room_cell(at):
-			continue
-		var group: Array[Vector2i] = []
-		var queue: Array[Vector2i] = [at]
-		visited[at] = true
-		var head := 0
-		while head < queue.size():
-			var current: Vector2i = queue[head]
-			head += 1
-			group.append(current)
-			for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-				var next: Vector2i = current + offset
-				if visited.has(next) or not grid.cells.has(next):
-					continue
-				if not grid.is_room_cell(next):
-					continue
-				# 门格阻断扩散：否则开门后整条走廊把全部舱室连成一间
-				if not str(grid.cells[next].get("door", "")).is_empty():
-					continue
-				visited[next] = true
-				queue.append(next)
+		if grid.is_room_cell(at):
+			seeds.append(at)
+	# 门格阻断扩散：否则开门后整条走廊把全部舱室连成一间
+	var can_enter := func(at: Vector2i) -> bool:
+		if not grid.cells.has(at) or not grid.is_room_cell(at):
+			return false
+		return str(grid.cells[at].get("door", "")).is_empty()
+	for group in GridFlood.components(seeds, can_enter):
 		var room_index := rooms.size()
 		for cell in group:
 			cell_to_room[cell] = room_index

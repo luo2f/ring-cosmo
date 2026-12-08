@@ -114,11 +114,7 @@ func _draw() -> void:
 	if _pawn == null:
 		return
 	var f := font if font != null else ThemeDB.fallback_font
-	var style := StyleBoxFlat.new()
-	style.bg_color = COLOR_BG
-	style.border_color = COLOR_BORDER
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(4)
+	var style := UiStyle.panel(COLOR_BG, COLOR_BORDER, 4)
 	draw_style_box(style, Rect2(Vector2.ZERO, Vector2(WIDTH, _height)))
 
 	draw_string(f, Vector2(PAD, PAD + 14.0), _title,

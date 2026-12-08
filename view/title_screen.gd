@@ -53,10 +53,7 @@ func _apply_menu_style() -> void:
 
 
 func _box(bg: Color, border: Color) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.set_border_width_all(1)
-	sb.border_color = border
+	var sb := UiStyle.panel(bg, border, 0)
 	sb.content_margin_left = 22
 	sb.content_margin_right = 12
 	sb.content_margin_top = 6

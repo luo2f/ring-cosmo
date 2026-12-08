@@ -61,8 +61,7 @@ func _screen_to_world(screen_pos: Vector2) -> Vector2:
 
 
 func _cell_at(pos: Vector2) -> Vector2i:
-	var local := _to_local(pos)
-	return Vector2i(floori(local.x / FrameGrid.CELL_SIZE), floori(local.y / FrameGrid.CELL_SIZE))
+	return FrameGrid.cell_at(_to_local(pos))
 
 
 func _rect_from(a: Vector2, b: Vector2) -> Rect2:

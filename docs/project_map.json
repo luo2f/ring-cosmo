@@ -18,12 +18,12 @@
     }
   ],
   "counts": {
-    "connect_calls": 66,
+    "connect_calls": 65,
     "data_files": 44,
     "def_keys": 8,
     "res_paths": 21,
     "scenes": 11,
-    "scripts": 101,
+    "scripts": 104,
     "signal_decls": 25
   },
   "data_files": [
@@ -467,6 +467,14 @@
       "signals": [
         "changed"
       ]
+    },
+    "core/grid_flood.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
     },
     "core/key_bindings.gd": {
       "autoload_refs": [],
@@ -983,7 +991,7 @@
     "view/build_panel.gd": {
       "autoload_refs": [],
       "class_name": "",
-      "connect_count": 5,
+      "connect_count": 3,
       "def_keys": [],
       "res_paths": [],
       "signals": [
@@ -1284,6 +1292,22 @@
       ],
       "signals": []
     },
+    "view/ui_motion.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "view/ui_style.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
     "view/ui_tooltip.gd": {
       "autoload_refs": [],
       "class_name": "",
@@ -1295,7 +1319,7 @@
     "view/work_panel.gd": {
       "autoload_refs": [],
       "class_name": "",
-      "connect_count": 0,
+      "connect_count": 1,
       "def_keys": [],
       "res_paths": [],
       "signals": [

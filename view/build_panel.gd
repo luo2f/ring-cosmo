@@ -220,11 +220,7 @@ func _build() -> void:
 
 
 func _panel_style() -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = COLOR_BG
-	style.border_color = COLOR_BORDER
-	style.set_border_width_all(1)
-	return style
+	return UiStyle.panel(COLOR_BG, COLOR_BORDER, 0)
 
 
 func _sort_rows(a: RingDef, b: RingDef) -> bool:
@@ -597,12 +593,11 @@ func close() -> void:
 
 ## 弹出：两块面板从底栏下方 24px 处向上滑到位
 func slide_in() -> void:
-	_slide = 24.0
+	_slide = UiMotion.SLIDE_DIST
 	_layout()
-	var tw := create_tween()
-	tw.tween_method(func(v: float) -> void:
+	UiMotion.tween_value(self, func(v: float) -> void:
 		_slide = v
-		_layout(), 24.0, 0.0, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_layout(), UiMotion.SLIDE_DIST, 0.0)
 
 
 func _set_picked(def_name: String) -> void:

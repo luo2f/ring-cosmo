@@ -258,31 +258,23 @@ func _refresh_oxygen_supply() -> void:
 	var pipe_set := {}
 	for at in pipes.pipe_cells("oxygen"):  # PipeGrid 以介质名（小写）存格，不是 Def 名
 		pipe_set[at] = true
-	var frontier: Array[Vector2i] = []
+	var seeds: Array = []
 	for at in grid.cells.keys():
 		if str(grid.cells[at].get("structure", "")) != "OxygenGenerator":
 			continue
 		# 种子：供氧设施占地格 + 四邻的氧气管
 		if pipe_set.has(at):
-			frontier.append(at)
-		for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			seeds.append(at)
+		for offset in GridFlood.OFFSETS:
 			var next: Vector2i = at + offset
 			if pipe_set.has(next):
-				frontier.append(next)
-	var visited := {}
-	var head := 0
-	while head < frontier.size():
-		var current: Vector2i = frontier[head]
-		head += 1
-		if visited.has(current):
-			continue
-		visited[current] = true
-		if int(rooms.cell_to_room.get(current, -1)) >= 0:
-			oxygen_rooms[int(rooms.cell_to_room[current])] = true
-		for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			var next: Vector2i = current + offset
-			if pipe_set.has(next) and not visited.has(next):
-				frontier.append(next)
+				seeds.append(next)
+	var can_enter := func(at: Vector2i) -> bool:
+		return pipe_set.has(at)
+	for cell in GridFlood.reachable(seeds, can_enter).keys():
+		var room_index := int(rooms.cell_to_room.get(cell, -1))
+		if room_index >= 0:
+			oxygen_rooms[room_index] = true
 
 
 func _room_supplied(cell: Vector2i) -> bool:
@@ -840,8 +832,7 @@ func _refresh_clock() -> void:
 func cell_at_screen(screen_pos: Vector2) -> Vector2i:
 	var world := get_viewport().get_canvas_transform().affine_inverse() * screen_pos
 	var local := ship_view.to_local(world) if ship_view != null else world
-	return Vector2i(floori(local.x / FrameGrid.CELL_SIZE),
-		floori(local.y / FrameGrid.CELL_SIZE))
+	return FrameGrid.cell_at(local)
 
 
 ## 鼠标位置的温度读数文本（供 CursorTemperature 显示）
@@ -1367,9 +1358,7 @@ func _dock_bottom() -> float:
 
 # ---------- 底部面板弹出 ----------
 
-## 弹出位移：隐藏→显示时从下方 24px 处向上滑到原位
-const SLIDE_DIST := 24.0
-const SLIDE_TIME := 0.16
+## 弹出位移与时长统一在 UiMotion（24px / 160ms / cubic ease-out）
 
 var _panel_was_visible: Dictionary = {}
 
@@ -1381,7 +1370,7 @@ func _poll_panel_slides() -> void:
 			continue
 		var now := (ctl as Control).visible
 		if now and not bool(_panel_was_visible.get(ctl, false)):
-			_slide_up(ctl as Control)
+			UiMotion.slide_up(ctl as Control)
 		_panel_was_visible[ctl] = now
 	if info_panel != null:
 		var now_info := info_panel.visible
@@ -1393,15 +1382,6 @@ func _poll_panel_slides() -> void:
 		if now_build and not bool(_panel_was_visible.get(build_panel, false)):
 			build_panel.slide_in()
 		_panel_was_visible[build_panel] = now_build
-
-
-func _slide_up(ctl: Control) -> void:
-	var target := ctl.position.y
-	ctl.position.y = target + SLIDE_DIST
-	var tw := create_tween()
-	tw.tween_method(func(v: float) -> void: ctl.position.y = v,
-		target + SLIDE_DIST, target, SLIDE_TIME)\
-		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 ## 点头像条：把该乘员设为唯一选中，并同步选择器与信息面板

@@ -135,8 +135,7 @@ func _to_screen(local: Vector2) -> Vector2:
 func _cell_at(world_pos: Vector2) -> Vector2i:
 	if ship == null:
 		return Vector2i.ZERO
-	var local := ship.to_local(world_pos)
-	return Vector2i(floori(local.x / FrameGrid.CELL_SIZE), floori(local.y / FrameGrid.CELL_SIZE))
+	return FrameGrid.cell_at(ship.to_local(world_pos))
 
 
 # ---------- 状态 ----------
@@ -196,7 +195,7 @@ func _draw() -> void:
 	var cell_px := FrameGrid.CELL_SIZE * (ship.scale.x if ship != null else 1.0)
 	for offset in _shape.cells:
 		var at := hover_cell + offset
-		var tl := _to_screen(Vector2(at) * FrameGrid.CELL_SIZE)
+		var tl := _to_screen(FrameGrid.cell_rect(at).position)
 		var rect := Rect2(tl, Vector2(cell_px, cell_px))
 		draw_rect(rect, Color(color.r, color.g, color.b, FILL_ALPHA), true)
 		draw_rect(rect, Color(color.r, color.g, color.b, 0.95), false, 2.0)
@@ -216,7 +215,7 @@ func _draw() -> void:
 ## 拆除模式：单格红框 + 中间写「拆除」；无可拆内容时框变灰
 func _draw_demolish() -> void:
 	var cell_px := FrameGrid.CELL_SIZE * (ship.scale.x if ship != null else 1.0)
-	var tl := _to_screen(Vector2(hover_cell) * FrameGrid.CELL_SIZE)
+	var tl := _to_screen(FrameGrid.cell_rect(hover_cell).position)
 	var rect := Rect2(tl, Vector2(cell_px, cell_px))
 	var color := COLOR_NO if _valid else Color(0.6, 0.6, 0.6, 1.0)
 	draw_rect(rect, Color(color.r, color.g, color.b, FILL_ALPHA), true)

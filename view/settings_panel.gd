@@ -195,12 +195,7 @@ func _box_icon(checked: bool, dim: bool) -> ImageTexture:
 
 
 func _style() -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = COLOR_BG
-	sb.set_border_width_all(1)
-	sb.border_color = COLOR_BORDER
-	sb.set_corner_radius_all(3)
-	return sb
+	return UiStyle.panel(COLOR_BG, COLOR_BORDER, 3)
 
 
 func open_panel() -> void:

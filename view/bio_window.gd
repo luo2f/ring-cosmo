@@ -144,15 +144,7 @@ func _build() -> void:
 
 
 func _box(bg: Color, border: Color, radius: int) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = bg
-	style.border_color = border
-	style.border_width_left = 1
-	style.border_width_top = 1
-	style.border_width_right = 1
-	style.border_width_bottom = 1
-	style.set_corner_radius_all(radius)
-	return style
+	return UiStyle.panel(bg, border, radius)
 
 
 func _label(size: int, color: Color) -> Label:

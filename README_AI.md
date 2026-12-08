@@ -141,6 +141,7 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `debug_log.gd` | 调试日志（autoload `DebugLog`）：info 恒输出、detail 仅详细模式；详细模式写 `user://logs/run_*.log`；`dump_world()` 一次输出环境 / Def 统计 / 布局 ASCII / 舱室表 / 设施落位 / 敌舰抽样 |
 | `loc.gd` | 运行时本地化：`lang/zh_CN.json` 读成字典（Godot 翻译文件只认 csv/po/mo/translation，json 需自查），再按 `EXTRA_PATHS` 合并 `lang/glossary.json`；`Loc.t(key)`、`Loc.def_label(defName, db)` |
 | `core/scene_refs.gd` | 场景与贴图路径单一引用表：4 个 `preload` 场景常量 + 2 个贴图路径常量；调用方 `scenes/main.gd`、`view/game_screen.gd`、`view/pawn_preview.gd`、`view/ship_view.gd` |
+| `core/grid_flood.gd` | 网格连通块（`GridFlood`）：4 邻域 flood fill 的唯一实现；`components(seeds, can_enter)` 返回连通块列表（种子顺序决定块顺序，结果可复现）、`reachable(seeds, can_enter)` 返回可达集合；`OFFSETS` 是唯一邻域定义。调用方 `frame_grid.frame_components()`、`room_detector.recompute()`、`pipe_network.recompute()`、`game_screen._refresh_oxygen_supply()` |
 
 ### 4.3 game/
 
@@ -209,6 +210,8 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `pawn_portrait.gd` | 名册头像槽（`PawnPortrait`）：槽 56×56、头部本体 40×40 居中，四周 8px 留给附加组件；按 alpha 边界裁切头图（原图 512 中头部仅占 28%×34%）并等比填充。五官与附加组件未接入，挂载点在 `_draw_components()` |
 | `pawn_icons.gd` | 名册小图标（`PawnIcons`）：16×16 程序化像素图 + `ImageTexture` 静态缓存；三列几何分工——性别圆环（♂ 加斜箭 / ♀ 加十字）、种族菱形环 + 中心徽记（形状按 `RACE_SHAPE` 映射，Human 圆点 / Ratkin 三角 / Android 方块）、芯片方框 + 引脚。不含文字，避免缺字形 |
 | `ui_tooltip.gd` | 通用悬浮说明（`UiTooltip`）：标题 + 正文自绘，正文按 288px 宽断行（数字与英文粘连不断、禁则标点不落行首、断点回退到最近标点之后、末行不留 1–2 个孤字），贴光标右下、越界翻转；`z_index=100`、不吃输入；由 `game_screen` 建单例供各面板复用 |
+| `ui_style.gd` | 面板样式工厂（`UiStyle`）：`panel(bg, border, radius)` 只封装「底色 + 1px 边框 + 圆角」三步，`content_margin` 等由调用方补；11 个面板、提示与按钮共用，避免同一段四行各抄一遍 |
+| `ui_motion.gd` | 底部面板弹出动效（`UiMotion`）：`SLIDE_DIST=24` / `SLIDE_TIME=0.16` 是唯一参数来源；`slide_up(ctl)` 让 Control 下移再回位，`tween_value(host, setter, from, to)` 给自带偏移量的面板补间；工作 / 人员 / 建筑 / 管制 / 摘要面板共用 |
 | `stat_bar.gd` | 百分比条（`StatBar`）：0 红 → 0.5 黄 → 1 绿，满格纯绿；`value` 属性供节点用法、`paint(ci, rect, v)` 静态函数供自绘面板复用；名册与人物大窗角色栏共用同一色阶 |
 | `message_log.gd` | 消息堆叠：左下角（底栏上沿）、行距 26、最多 12 条、同文本刷新计时并闪烁、超时淡出、`occupied_height()` 供其它 UI 避让（抄 RimWorld `Messages`） |
 | `bottom_bar.gd` | 底部全宽主标签栏（仿 RimWorld MainTab）：页签由 `TABS` 驱动、自左向右排；`panel_top()` 给弹出面板统一锚点；`set_hint()` 写右侧提示文字 |
@@ -426,6 +429,7 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `voice_player.gd` | 去重键为 `speaker + 原文`；池满抢最旧无优先级；详见 `docs/09-小人语音.md` §7 |
 | `behavior_log.gd` | 默认关闭需手动开；分类键由 `game_screen` 传入，日志器不校验；无跨进程聚合 |
 | `voice_profile.gd` | 男女固定 50% 无权重；`scale` 不参与随机；存档未实现故不跨重启复现；详见 `docs/09-小人语音.md` §6 |
+| `grid_flood.gd` | 只有 4 邻域，未做 8 邻域与增量更新；`can_enter` 每格一次 `Callable` 调用，大网格（万格级）需改成内联判定 |
 #### 4.12.2 game/pawn/ 乘员层
 
 | 脚本 | 边界与弊端 |
@@ -488,6 +492,8 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `info_panel.gd` | 动作条只有「命令」一个动作；批量指令仅此一种 |
 | `action_bar.gd` | 一行固定 4 列，不做纵向自适应；未做拖动排序与快捷键提示 |
 | `action_button.gd` | 无禁用态；图标只有 `flag` / `list` 两种 |
+| `ui_style.gd` | 只覆盖「底色 + 1px 边框 + 圆角」，虚线、单边、圆角分角等仍要手写；不处理 `content_margin` |
+| `ui_motion.gd` | 只有一种缓动（cubic ease-out）与一种位移方向（自下向上）；不做淡入、缩放、缓入 |
 | `build_panel.gd` | 分类不能收起；卡条不换行，同类设施超过 10 个会超出屏幕右边界；无搜索与排序；悬停探测走 `_process` 每帧比对按钮矩形，按钮数上百时要换成索引 |
 | `build_ghost.gd` | 只显示可建性，不就地显示材料是否够（材料在 `game_screen` 入队时校验）；拆除模式仅显示单格红框，但点任意格拆整件多格设施 |
 | `build_queue_panel.gd` | 行数上限 6，超出只提示总数；无拖动排序 |

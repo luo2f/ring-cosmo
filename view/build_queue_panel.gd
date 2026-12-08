@@ -32,11 +32,7 @@ func setup() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bg = Panel.new()
 	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.bg_color = COLOR_BG
-	style.border_color = COLOR_BORDER
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(4)
+	var style := UiStyle.panel(COLOR_BG, COLOR_BORDER, 4)
 	_bg.add_theme_stylebox_override("panel", style)
 	add_child(_bg)
 

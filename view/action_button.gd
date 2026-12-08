@@ -87,11 +87,7 @@ func _box() -> StyleBoxFlat:
 	var key := "%s|%s" % [bg.to_html(), edge.to_html()]
 	if _style_cache.has(key):
 		return _style_cache[key]
-	var style := StyleBoxFlat.new()
-	style.bg_color = bg
-	style.border_color = edge
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(4)
+	var style := UiStyle.panel(bg, edge, 4)
 	_style_cache[key] = style
 	return style
 

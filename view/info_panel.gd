@@ -137,12 +137,7 @@ func _build() -> void:
 
 
 func _panel_style(bg: Color) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = bg
-	style.border_color = COLOR_BORDER
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(4)
-	return style
+	return UiStyle.panel(bg, COLOR_BORDER, 4)
 
 
 func _make_label(font_size: int, color: Color) -> Label:
@@ -710,9 +705,7 @@ func slide_in_from_below() -> void:
 
 func _tween_inset(from: float, to: float) -> void:
 	_kill_inset_tween()
-	_inset_tween = create_tween()
-	_inset_tween.tween_method(_apply_inset, from, to, 0.16)\
-		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_inset_tween = UiMotion.tween_value(self, _apply_inset, from, to)
 
 
 func _apply_inset(v: float) -> void:

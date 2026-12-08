@@ -145,11 +145,7 @@ func _on_pressed(tab: String) -> void:
 
 
 func _box(fill: Color, border: Color) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = fill
-	box.border_color = border
-	box.set_border_width_all(1)
-	box.set_corner_radius_all(3)
+	var box := UiStyle.panel(fill, border, 3)
 	box.content_margin_left = 8.0
 	box.content_margin_right = 8.0
 	box.content_margin_top = 3.0

@@ -23,29 +23,15 @@ func recompute() -> void:
 	if grid == null:
 		return
 	for medium in PipeGrid.MEDIUMS:
-		var groups: Array = []
-		var visited: Dictionary = {}
-		for at in grid.pipe_cells(medium):
-			if visited.has(at):
-				continue
-			var group: Array[Vector2i] = []
-			var queue: Array[Vector2i] = [at]
-			visited[at] = true
-			var head := 0
-			while head < queue.size():
-				var current: Vector2i = queue[head]
-				head += 1
-				group.append(current)
-				for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-					var next: Vector2i = current + offset
-					if visited.has(next) or grid.get_pipe(next, medium).is_empty():
-						continue
-					visited[next] = true
-					queue.append(next)
-			var comp_id := groups.size()
-			groups.append(group)
+		var medium_name := medium
+		var can_enter := func(at: Vector2i) -> bool:
+			return not grid.get_pipe(at, medium_name).is_empty()
+		var groups := GridFlood.components(grid.pipe_cells(medium), can_enter)
+		var comp_id := 0
+		for group in groups:
 			for cell in group:
 				comp_of[_key(medium, cell)] = comp_id
+			comp_id += 1
 		components[medium] = groups
 
 

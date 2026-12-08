@@ -10,9 +10,7 @@ const COLOR_BORDER := Color(0.30, 0.42, 0.55, 0.95)
 const COLOR_TITLE := Color(0.95, 0.97, 1.0)
 const COLOR_TEXT := Color(0.86, 0.90, 0.96)
 const COLOR_DIM := Color(0.60, 0.68, 0.78)
-## 弹出：与其它底部面板同参数，下移 24px 再上滑 160ms
-const SLIDE_DIST := 24.0
-const SLIDE_TIME := 0.16
+## 弹出：位移与时长走 UiMotion（24px / 160ms）
 
 var _panel: Panel = null
 var _rows_root: VBoxContainer = null
@@ -32,11 +30,7 @@ func open(pawns: Array, db: DefDatabase = null) -> void:
 	if _panel != null:
 		_panel.queue_free()
 	_panel = Panel.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.07, 0.09, 0.13, 0.99)
-	style.border_color = COLOR_BORDER
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(6)
+	var style := UiStyle.panel(Color(0.07, 0.09, 0.13, 0.99), COLOR_BORDER, 6)
 	style.content_margin_left = 16.0
 	style.content_margin_right = 16.0
 	style.content_margin_top = 12.0
@@ -88,13 +82,9 @@ func open(pawns: Array, db: DefDatabase = null) -> void:
 func _slide_in() -> void:
 	if _panel == null:
 		return
-	var target := _panel.position
-	_panel.position = target + Vector2(0.0, SLIDE_DIST)
 	if _slide_tween != null and _slide_tween.is_valid():
 		_slide_tween.kill()
-	_slide_tween = create_tween()
-	_slide_tween.tween_property(_panel, "position", target, SLIDE_TIME)\
-		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_slide_tween = UiMotion.slide_up(_panel)
 
 
 func close() -> void:
