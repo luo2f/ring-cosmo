@@ -64,7 +64,7 @@ def main():
     walk_speed = const("game/pawn/locomotion.gd", "DEFAULT_SPEED")
     jog_speed = const("game/pawn/locomotion.gd", "SPEED_JOG")
     wander_scale = const("game/pawn/idle_behavior.gd", "WANDER_SPEED_SCALE")
-    stride_rad = const("view/pawn_view.gd", "STRIDE_RAD_PER_METER")
+    stride_rad = const("view/pawn_view_layers.gd", "STRIDE_RAD_PER_METER")
     ticks_per_day = const("game/ship/world_clock.gd", "TICKS_PER_DAY")
     refund = const("view/game_screen.gd", "DEMOLISH_REFUND")
 

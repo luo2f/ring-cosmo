@@ -61,7 +61,7 @@
     "defs/ship/surfaces.json",
     "defs/ui/build_categories.json",
     "lang/en.json",
-    "lang/glossary.json",
+    "lang/glossary/glossary.json",
     "lang/wordbanks/adjectives.json",
     "lang/wordbanks/adverbs.json",
     "lang/wordbanks/narrative_templates.json",
@@ -490,7 +490,7 @@
       "connect_count": 0,
       "def_keys": [],
       "res_paths": [
-        "res://lang/glossary.json",
+        "res://lang/glossary/glossary.json",
         "res://lang/zh_CN.json"
       ],
       "signals": []

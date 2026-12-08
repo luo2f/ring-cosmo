@@ -139,7 +139,7 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `voice_profile.gd` | 声线档案：读 `VoiceBaseDef` 男/女基础 + `VoiceRandomDef` 随机范围，在 `Pawn.create()` 时采样并固化到实例；种子可复现；旧 `voice`/`voiceDetune` 保留回退 |
 | `game_settings.gd` | 运行时设置（autoload `GameSettings`）：`user://settings.cfg` 持久化；debug（详细日志 / 布局转储 / 写文件）、audio（语音）、display（窗口模式 windowed/fullscreen/borderless，`apply_display_mode()` 启动与切换时应用）；`--verbose` / `--no-verbose` 只改本次运行 |
 | `debug_log.gd` | 调试日志（autoload `DebugLog`）：info 恒输出、detail 仅详细模式；详细模式写 `user://logs/run_*.log`；`dump_world()` 一次输出环境 / Def 统计 / 布局 ASCII / 舱室表 / 设施落位 / 敌舰抽样 |
-| `loc.gd` | 运行时本地化：`lang/zh_CN.json` 读成字典（Godot 翻译文件只认 csv/po/mo/translation，json 需自查），再按 `EXTRA_PATHS` 合并 `lang/glossary.json`；`Loc.t(key)`、`Loc.def_label(defName, db)` |
+| `loc.gd` | 运行时本地化：`lang/zh_CN.json` 读成字典（Godot 翻译文件只认 csv/po/mo/translation，json 需自查），再按 `EXTRA_PATHS` 合并 `lang/glossary/glossary.json`；`Loc.t(key)`、`Loc.def_label(defName, db)` |
 | `core/scene_refs.gd` | 场景与贴图路径单一引用表：4 个 `preload` 场景常量 + 2 个贴图路径常量；调用方 `scenes/main.gd`、`view/game_screen.gd`、`view/pawn_preview.gd`、`view/ship_view.gd` |
 | `core/grid_flood.gd` | 网格连通块（`GridFlood`）：4 邻域 flood fill 的唯一实现；`components(seeds, can_enter)` 返回连通块列表（种子顺序决定块顺序，结果可复现）、`reachable(seeds, can_enter)` 返回可达集合；`OFFSETS` 是唯一邻域定义。调用方 `frame_grid.frame_components()`、`room_detector.recompute()`、`pipe_network.recompute()`、`game_screen._refresh_oxygen_supply()` |
 
@@ -147,7 +147,7 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 
 | 文件 | 职责 |
 |---|---|
-| `pawn/pawn.gd` | Pawn 四层：属性、健康、心情、装备；真实值与宣称值；`is_prisoner`；生成时固化 `gender` / `voice_params`，另存随机名字与外观，`label()` 统一显示名 |
+| `pawn/pawn.gd` | Pawn 四层：属性、健康、心情、装备；真实值与宣称值；`is_prisoner`；生成时固化 `gender` / `voice_params`，另存随机名字与外观，`label()` 统一显示名；装备接口 `equip` / `unequip` / `gear_in_slot`（同槽互斥）、`gear_mod(key)` / `insulation()` / `armor()`（多件护甲按 1−Π(1−aᵢ) 叠乘） |
 | `pawn/pawn_factory.gd` | 开局乘员生成：固定 1 `CrewChipped` + 2 `CrewFree`；从 `pawn_pools.json` 抽名字/肤色/发色/发型/体型/兼容性格；属性整数浮动后校正到种族+身份基准总和（单项不限、总点数不增加）；同种子可复现 |
 | `pawn/intent.gd` | 行动意图对象：kind、target、path、priority、reason |
 | `pawn/health.gd` | 部位血量与损伤 |
@@ -164,9 +164,9 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `ship/structure_shape.gd` | 设施形状：字符网格解析（`$` 占据、其它为空）、归一到左上角、90° 步进旋转，凹形同样成立 |
 | `ship/shape_cache.gd` | 启动预处理：把 13 个设施形状算成占据格 + 包围盒，写 `user://cache/structure_shapes.json` 并记 sha256；指纹相同直接读缓存，不重复解析 |
 | `pawn/idle_behavior.gd` | 闲置行为：无命令无需求时随机小憩 / 散步（0.5 倍速）/ 发呆；娱乐设施待定，Def 出现 `restoreNeeds.Joy` 自动生效 |
-| `pawn/locomotion.gd` | 连续位移：一格 = 一米，`step()` 按米/秒消费路径，`speed()` 走状态效果；`cell` 只在到达格中心时更新 |
+| `pawn/locomotion.gd` | 连续位移：一格 = 一米，`step()` 按米/秒消费路径，`speed()` 走状态效果 × 装备负重（`statMods.moveSpeed`，−0.2 记作 ×0.8，夹在 0.2–2.0）；`cell` 只在到达格中心时更新 |
 | `ship/world_clock.gd` | 世界时钟：30 ticks/秒、1 游戏天 30000 ticks；`label_clock()`（HH：MM）+ `label_run()`（本舰已安全运行x年x月x日，1月=30天、1年=12月） |
-| `ship/temperature.gd` | 温度模型（世界观版）：舱内供氧 = 20°C、舱内失压 = -40°C、舱外 = 宇宙背景 -270°C；只查询不模拟热传导 |
+| `ship/temperature.gd` | 温度模型（世界观版）：**每间舱持有一个当前温度**，供氧舱向 20°C 回温（2.4 °C/s）、失氧舱向 −40°C 失温（1.2 °C/s），舱外恒为宇宙背景 −270°C；`update(delta, supplied)` 每 tick 推进，`reset_rooms()` 在舱室重建后清表；不做热传导与设备发热 |
 | `core/behavior_log.gd` | 乘员行为日志：按 tick 记录各行为耗时，flush 落 user://logs/behavior_*.txt；设置面板开关控制 |
 | `view/restrict_panel.gd` | 管制面板：列出乘员，芯片者可调作息（入睡/起床小时 −+），自由民只读；跨午夜窗口由 game_screen 判定；贴底栏上沿、左边线 x=24，`open()` 末尾 `_slide_in()` 自下向上滑入 24px / 160ms |
 | `ship/build_queue.gd` | 建造任务队列：入队、找施工点（形状外沿最近可走格）、进度比值；分配与推进由 game_screen 的 30Hz 驱动 |
@@ -205,8 +205,8 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `build_panel.gd` | 建筑面板（Architect）：左侧 **4 列图标分类网格**（`BuildCategoryDef` 按 order，每格 44×46：18px 几何图标在上、11px 名称在下）+ 底栏上方横排设施卡（64×66，上图下名、底部造价，按 `uiOrder` 排），全部贴底栏上沿、分类网格左边线与状态栏同一条 x=24；**卡条最左两张常驻命令卡**「取消」「拆除」（`command_picked` 信号，任何分类下都在）；悬停说明统一走 `UiTooltip`（设施：名称/工作量/占地/功能/电力/质量/管线/通行/容量/造价；分类：`glossary` 一句释义），由 `_process` 按鼠标事件坐标探测，不挂 `mouse_entered`；`panel_height()` 供状态栏让位、`slide_in()` 做自下向上弹出。根节点铺满视口但 `MOUSE_FILTER_IGNORE`，只有按钮吃点击 |
 | `build_ghost.gd` | 建造预览：按形状逐格画半透明块，可建绿/不可建红；Q/E 旋转（凹形一起转）、左键入队列、右键或 Esc 取消。另有**拆除模式**（`select_demolish()`）：单格红框、`has_removable` 判命中、左键 emit `demolish_requested` |
 | `build_queue_panel.gd` | 建造队列面板：右侧列出任务名称、坐标、状态（待派工/前往中/施工中）与进度百分比 |
-| `work_panel.gd` | 工作优先级面板（RimWorld 图4 式，版式对齐 `crew_panel`）：列头=工种（上 16px 几何图标、下竖排两字，列宽 36）、行=乘员（行高 56）；标题 17px + 1px 分隔线、隔行叠白、行间 1px 线、悬停整行高亮；「精细」按钮切 0–4 模式，左键 +1 / 右键 −1；悬停 0.30 秒出说明（列头：工种释义；格：释义 + 当前优先级），文案取自 `lang/glossary.json`；自绘格子 + `_gui_input` 命中，与勾选模式共用 `WorkSettings` |
-| `crew_panel.gd` | 人员页签名册：竖排一行一人，行内左→右为头像 / 名字 / 性别 / 种族 / 芯片 / 工作 / 心情 / 健康；点行 emit `pawn_clicked` 并居中镜头；自绘 + `_gui_input`，不建行节点。悬停 0.30 秒出说明：表头给字段释义、行内给当前值释义，文案取自 `lang/glossary.json`，缺键回退字段释义 |
+| `work_panel.gd` | 工作优先级面板（RimWorld 图4 式，版式对齐 `crew_panel`）：列头=工种（上 16px 几何图标、下竖排两字，列宽 36）、行=乘员（行高 56）；标题 17px + 1px 分隔线、隔行叠白、行间 1px 线、悬停整行高亮；「精细」按钮切 0–4 模式，左键 +1 / 右键 −1；悬停 0.30 秒出说明（列头：工种释义；格：释义 + 当前优先级），文案取自 `lang/glossary/glossary.json`；自绘格子 + `_gui_input` 命中，与勾选模式共用 `WorkSettings` |
+| `crew_panel.gd` | 人员页签名册：竖排一行一人，行内左→右为头像 / 名字 / 性别 / 种族 / 芯片 / 工作 / 心情 / 健康；点行 emit `pawn_clicked` 并居中镜头；自绘 + `_gui_input`，不建行节点。悬停 0.30 秒出说明：表头给字段释义、行内给当前值释义，文案取自 `lang/glossary/glossary.json`，缺键回退字段释义 |
 | `pawn_portrait.gd` | 名册头像槽（`PawnPortrait`）：槽 56×56、头部本体 40×40 居中，四周 8px 留给附加组件；按 alpha 边界裁切头图（原图 512 中头部仅占 28%×34%）并等比填充。五官与附加组件未接入，挂载点在 `_draw_components()` |
 | `pawn_icons.gd` | 名册小图标（`PawnIcons`）：16×16 程序化像素图 + `ImageTexture` 静态缓存；三列几何分工——性别圆环（♂ 加斜箭 / ♀ 加十字）、种族菱形环 + 中心徽记（形状按 `RACE_SHAPE` 映射，Human 圆点 / Ratkin 三角 / Android 方块）、芯片方框 + 引脚。不含文字，避免缺字形 |
 | `ui_tooltip.gd` | 通用悬浮说明（`UiTooltip`）：标题 + 正文自绘，正文按 288px 宽断行（数字与英文粘连不断、禁则标点不落行首、断点回退到最近标点之后、末行不留 1–2 个孤字），贴光标右下、越界翻转；`z_index=100`、不吃输入；由 `game_screen` 建单例供各面板复用 |
@@ -299,7 +299,7 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `pawns/voice_random.json` | 个体随机范围 1 条：`HumanVoiceRandom.ranges` 给出 8 个字段的 `[min,max]`，生成时采样一次 |
 | `pawns/work_types.json` | 工种 4 条（建造/搬运/烹饪/医疗），`naturalPriority` 决定面板与取活顺序 |
 | `pawns/hediffs.json` | 状态效果 3 条（饥饿难耐/缺氧/力竭），`triggerNeed` + `triggerBelow` 驱动施加，`efficiency` 进属性管道 |
-| `pawns/gear.json` | 装备 |
+| `pawns/gear.json` | 服装 10 件（头 2 / 躯干 4 / 腿 2 / 脚 2，带 `insulation` 保暖与 `armor` 护甲）+ 武器 5 件 |
 | `ship/frames.json` | 基架 |
 | `ship/surfaces.json` | 地板材质 |
 | `ship/structures.json` | 设施 13 种；`shape` 字符网格（`$` 占据）、`workAmount` 工时、`size` 包围盒、`passable`、`pipePorts`、`buildCost`、`category` 分类、`uiOrder` 类内排序 |
@@ -352,7 +352,7 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | 文件 | 职责 |
 |---|---|
 | `lang/zh_CN.json` | 中文显示名，键对应 `defs` 的 `label` |
-| `lang/glossary.json` | 界面术语解释库：名册表头字段释义 + 性别 / 芯片 / 种族的当前值释义；格式与主词典同构，`Loc.load_all` 经 `EXTRA_PATHS` 合并 |
+| `lang/glossary/glossary.json` | 界面术语解释库：名册表头字段释义 + 性别 / 芯片 / 种族的当前值释义；格式与主词典同构，`Loc.load_all` 经 `EXTRA_PATHS` 合并 |
 | `lang/en.json` | 英文显示名 |
 | `lang/README.md` | i18n 规范 |
 | `lang/wordbanks/README.md` | 词库规范 |
@@ -446,7 +446,7 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `hediff.gd` | 只有饥饿 / 缺氧 / 力竭三个；无受伤 / 中毒 / 治疗类 |
 | `stat_block.gd` | 装备 `statMods.moveSpeed` 未接入速度；`breakdown()` 只做展示不参与计算 |
 | `idle_behavior.gd` | 娱乐设施钩子空转（无 Joy Def）；小憩不恢复需求；动作是占位 |
-| `locomotion.gd` | 地形 `moveSpeedMultiplier` 与装备速度修正未接入；无群体避让；换向走斜线 |
+| `locomotion.gd` | 地形 `moveSpeedMultiplier` 未接入；无群体避让；换向走斜线；装备修正只覆盖 `moveSpeed` 一项 |
 #### 4.12.3 game/ship/ 船体层
 
 | 脚本 | 边界与弊端 |
@@ -469,7 +469,7 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `turret.gd` | 无转向 / 开火 / 命中表现；未接战斗 |
 | `build_queue.gd` | 无暂停、无优先级排序、无手动指定建造工 |
 | `world_clock.gd` | 纯叙事刻度，不反推物理速度；无暂停与存档 |
-| `temperature.gd` | 不做热传导、泄漏与设备发热；行星天气未实现 |
+| `temperature.gd` | 只有「供氧 / 失氧」两档目标温度，不做热传导、舱间传导、泄漏与设备发热；房间重建后温度表整体清空重来，不做保温插值；行星天气未实现 |
 #### 4.12.4 narrative / sector / economy
 
 | 脚本 | 边界与弊端 |

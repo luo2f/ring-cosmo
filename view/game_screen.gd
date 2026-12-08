@@ -21,6 +21,12 @@ const DEMOLISH_REFUND := 0.5
 const NEED_DECAY_SCALE := 0.002
 ## 有管道供氧的房间里氧气每秒回升量（不降反回，睡一觉也能回满）
 const OXYGEN_RESUPPLY_RATE := 0.004
+## 舒适：体感温度落在种族舒适区内按此速率回满（0 → 1 约 33 秒）
+const COMFORT_RECOVER_RATE := 0.03
+## 舒适：体感每偏离舒适区 1°C 每秒扣的量（失压 −40°C 偏离 55°C → 30 秒见底）
+const COMFORT_DECAY_PER_C := 0.0006
+## 心情：需求低于 0.5 的缺口按此权重扣，单需求见底扣 0.12
+const MOOD_NEED_WEIGHT := 0.24
 ## 演示船开局物资。正式版应由星域 / 贸易 / 打捞供给，这里只为让建造与拆除闭环跑得通。
 const DEMO_STOCK: Dictionary = {"materials": 60.0, "steel": 30.0}
 ## 页签面板左边线：与左下状态栏左边缘同一条线，工作 / 人员 / 管制 / 建筑四块统一左对齐。
@@ -81,7 +87,7 @@ var build_queue_panel: BuildQueuePanel = null
 var work_panel: WorkPanel = null
 ## 人员页签：竖排名册（头像 / 名字 / 性别 / 种族 / 芯片 / 工作 / 心情 / 健康）
 var crew_panel: CrewPanel = null
-## 悬浮说明层：名册表头与行内格子共用，文案取自 lang/glossary.json
+## 悬浮说明层：名册表头与行内格子共用，文案取自 lang/glossary/glossary.json
 var tooltip: UiTooltip = null
 var message_log: MessageLog = null
 var float_menu: FloatMenu = null
@@ -666,6 +672,8 @@ func _process(delta: float) -> void:
 	while _step_accum >= STEP_SECONDS:
 		_step_accum -= STEP_SECONDS
 		clock.advance(1)
+		# 温度：供氧舱回温 / 失氧舱失温，先于需求推进，让 Comfort 读到当前值
+		temperature.update(STEP_SECONDS, oxygen_rooms)
 		_step_pawns()
 		_step_builds()
 	_refresh_clock()
@@ -1270,6 +1278,7 @@ func _on_world_changed() -> void:
 		structure_labels.refresh()
 	nav.build(grid.size, grid.walkable_map())
 	rooms.recompute()
+	temperature.reset_rooms()
 
 
 func _on_build_requested(def_name: String, cell: Vector2i, rotation: int) -> void:
@@ -1506,6 +1515,9 @@ func _tick_needs_and_hediffs(pawn: Pawn) -> void:
 			if supplied:
 				state["value"] = minf(1.0, value + OXYGEN_RESUPPLY_RATE * STEP_SECONDS)
 				continue
+		if need_name == "Comfort":
+			state["value"] = _comfort_after(pawn, value)
+			continue
 		if value <= 0.0:
 			continue
 		var mult := 0.5 if sleeping else 1.0
@@ -1514,6 +1526,7 @@ func _tick_needs_and_hediffs(pawn: Pawn) -> void:
 		var decay := float(state.get("decay_rate", 0.0)) * STEP_SECONDS * NEED_DECAY_SCALE * mult
 		state["value"] = clampf(value - decay, 0.0, 1.0)
 	var changes := pawn.sync_hediffs(db)
+	_refresh_mood(pawn)
 	for entry in changes:
 		if str(entry).begins_with("add:"):
 			var caused := str(entry).substr(4)
@@ -1528,6 +1541,42 @@ func _tick_needs_and_hediffs(pawn: Pawn) -> void:
 			message_log.push("%s · %s" % [pawn_label, label], MessageLog.KIND_WARN)
 		else:
 			message_log.push("%s · %s 已恢复" % [pawn_label, label], MessageLog.KIND_GOOD)
+
+
+## 体感温度 = 所在格温度 + 服装保暖。落在种族舒适区内回满，偏离按 °C 扣。
+## 舱内 20°C 落在 15–26 区间里恒舒适；失压 −40°C 要靠保暖抵，抵不满就持续掉。
+func _comfort_after(pawn: Pawn, value: float) -> float:
+	var low := 15.0
+	var high := 26.0
+	if db != null and pawn.kind_def != null:
+		var race := db.get_def(str(pawn.kind_def.get_field("race", "")))
+		if race != null:
+			low = float(race.get_field("comfortMin", low))
+			high = float(race.get_field("comfortMax", high))
+	var felt := temperature.temperature_at(pawn.cell) + pawn.insulation(db)
+	var off := 0.0
+	if felt < low:
+		off = low - felt
+	elif felt > high:
+		off = felt - high
+	if off <= 0.0:
+		return minf(1.0, value + COMFORT_RECOVER_RATE * STEP_SECONDS)
+	return maxf(0.0, value - off * COMFORT_DECAY_PER_C * STEP_SECONDS)
+
+
+## 心情 = 0.5 − 各需求缺口 × 权重 + 状态偏移，夹在 0–1。
+## 想法系统（ThoughtDef）后续挂在这里加一项，不动其它调用方。
+func _refresh_mood(pawn: Pawn) -> void:
+	var score := 0.5
+	for need_name in pawn.needs.keys():
+		var need_value := float((pawn.needs[need_name] as Dictionary).get("value", 1.0))
+		if need_value < 0.5:
+			score -= (0.5 - need_value) * MOOD_NEED_WEIGHT
+	for item in pawn.hediffs:
+		var hediff := item as Hediff
+		if hediff != null:
+			score += hediff.mood_offset()
+	pawn.mood = clampf(score, 0.0, 1.0)
 
 
 func _available_builders() -> int:

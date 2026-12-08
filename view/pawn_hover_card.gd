@@ -107,7 +107,8 @@ func _gear_text(pawn: Pawn) -> String:
 	var names := PackedStringArray()
 	for item in pawn.gear:
 		names.append(Loc.def_label(str(item), db))
-	return "、".join(names)
+	return "、".join(names) + "　保暖+%d｜护甲%d%%" % [
+		int(pawn.insulation(db)), int(round(pawn.armor(db) * 100.0))]
 
 
 func _draw() -> void:

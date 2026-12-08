@@ -1,9 +1,29 @@
 [
   {
     "def_type": "ApparelDef",
+    "defName": "CrewCap",
+    "label": "def.ApparelDef.CrewCap.label",
+    "slot": "head",
+    "insulation": 1,
+    "armor": 0,
+    "sprite": "cap_head"
+  },
+  {
+    "def_type": "ApparelDef",
+    "defName": "EVA_Hood",
+    "label": "def.ApparelDef.EVA_Hood.label",
+    "slot": "head",
+    "insulation": 6,
+    "armor": 0.15,
+    "sprite": "eva_head"
+  },
+  {
+    "def_type": "ApparelDef",
     "defName": "CrewUniform",
     "label": "def.ApparelDef.CrewUniform.label",
     "slot": "torso",
+    "insulation": 3,
+    "armor": 0,
     "statMods": {
       "Comfort": 0.1
     },
@@ -11,14 +31,76 @@
   },
   {
     "def_type": "ApparelDef",
+    "defName": "ThermalLiner",
+    "label": "def.ApparelDef.ThermalLiner.label",
+    "slot": "torso",
+    "insulation": 8,
+    "armor": 0,
+    "sprite": "liner_torso"
+  },
+  {
+    "def_type": "ApparelDef",
     "defName": "EVA_Suit",
     "label": "def.ApparelDef.EVA_Suit.label",
     "slot": "torso",
+    "insulation": 14,
+    "armor": 0.25,
     "statMods": {
       "oxygen_decay": -0.5,
       "moveSpeed": -0.2
     },
     "sprite": "eva_torso"
+  },
+  {
+    "def_type": "ApparelDef",
+    "defName": "FlakVest",
+    "label": "def.ApparelDef.FlakVest.label",
+    "slot": "torso",
+    "insulation": 2,
+    "armor": 0.45,
+    "statMods": {
+      "moveSpeed": -0.1
+    },
+    "sprite": "vest_torso"
+  },
+  {
+    "def_type": "ApparelDef",
+    "defName": "WorkPants",
+    "label": "def.ApparelDef.WorkPants.label",
+    "slot": "legs",
+    "insulation": 2,
+    "armor": 0,
+    "sprite": "pants_legs"
+  },
+  {
+    "def_type": "ApparelDef",
+    "defName": "PressureLegs",
+    "label": "def.ApparelDef.PressureLegs.label",
+    "slot": "legs",
+    "insulation": 6,
+    "armor": 0.1,
+    "sprite": "pressure_legs"
+  },
+  {
+    "def_type": "ApparelDef",
+    "defName": "ShipBoots",
+    "label": "def.ApparelDef.ShipBoots.label",
+    "slot": "feet",
+    "insulation": 1,
+    "armor": 0,
+    "sprite": "boots_feet"
+  },
+  {
+    "def_type": "ApparelDef",
+    "defName": "EVA_Boots",
+    "label": "def.ApparelDef.EVA_Boots.label",
+    "slot": "feet",
+    "insulation": 5,
+    "armor": 0,
+    "statMods": {
+      "moveSpeed": -0.05
+    },
+    "sprite": "eva_feet"
   },
   {
     "def_type": "WeaponDef",
@@ -34,6 +116,33 @@
     "defName": "RepairTool",
     "label": "def.WeaponDef.RepairTool.label",
     "damage": 2,
+    "range": 1,
+    "recoil": 0,
+    "ammoType": "none"
+  },
+  {
+    "def_type": "WeaponDef",
+    "defName": "PlasmaCutter",
+    "label": "def.WeaponDef.PlasmaCutter.label",
+    "damage": 18,
+    "range": 3,
+    "recoil": 2,
+    "ammoType": "cell"
+  },
+  {
+    "def_type": "WeaponDef",
+    "defName": "TranqRifle",
+    "label": "def.WeaponDef.TranqRifle.label",
+    "damage": 4,
+    "range": 10,
+    "recoil": 1,
+    "ammoType": "dart"
+  },
+  {
+    "def_type": "WeaponDef",
+    "defName": "RiotShield",
+    "label": "def.WeaponDef.RiotShield.label",
+    "damage": 0,
     "range": 1,
     "recoil": 0,
     "ammoType": "none"

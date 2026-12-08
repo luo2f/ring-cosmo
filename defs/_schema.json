@@ -360,7 +360,18 @@
         },
         "slot": {
           "type": "string",
-          "required": true
+          "required": true,
+          "doc": "穿戴槽：head / torso / legs / feet，同槽互斥"
+        },
+        "insulation": {
+          "type": "number",
+          "default": 0,
+          "doc": "保暖值（°C）：叠加到所在格温度上，作为乘员体感温度；失压舱为负温，靠它抵"
+        },
+        "armor": {
+          "type": "number",
+          "default": 0,
+          "doc": "护甲值（0–1）：受击时按此比例减免伤害"
         },
         "statMods": {
           "type": "object"

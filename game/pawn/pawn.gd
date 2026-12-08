@@ -247,3 +247,90 @@ func sync_hediffs(db: DefDatabase) -> Array[String]:
 			hediffs.append(probe)
 			changed.append("add:" + def_name)
 	return changed
+
+
+# ---------- 装备 ----------
+
+## 该 Def 占用的穿戴槽；非服装（芯片 / 武器）返回空串，不参与互斥。
+func gear_slot(def_name: String, db: DefDatabase) -> String:
+	if db == null:
+		return ""
+	var def: RingDef = db.get_def(def_name)
+	if def == null or def.def_type != "ApparelDef":
+		return ""
+	return str(def.get_field("slot", ""))
+
+
+## 穿上一件：同槽先脱，再追加；芯片与武器不占槽，直接追加。
+func equip(def_name: String, db: DefDatabase) -> bool:
+	if db == null:
+		return false
+	var def: RingDef = db.get_def(def_name)
+	if def == null:
+		return false
+	var slot := str(def.get_field("slot", "")) if def.def_type == "ApparelDef" else ""
+	if not slot.is_empty():
+		for item in gear.duplicate():
+			if gear_slot(str(item), db) == slot:
+				gear.erase(item)
+	gear.append(def_name)
+	return true
+
+
+## 脱下指定槽位的装备，返回其 defName；该槽为空时返回空串。
+func unequip(slot: String, db: DefDatabase) -> String:
+	if slot.is_empty():
+		return ""
+	for item in gear.duplicate():
+		if gear_slot(str(item), db) == slot:
+			gear.erase(item)
+			return str(item)
+	return ""
+
+
+## 指定槽位当前穿着的 defName；空槽返回空串。
+func gear_in_slot(slot: String, db: DefDatabase) -> String:
+	if slot.is_empty():
+		return ""
+	for item in gear:
+		if gear_slot(str(item), db) == slot:
+			return str(item)
+	return ""
+
+
+## 服装属性修正的累加值。statMods 里 moveSpeed −0.2 表示 ×0.8，由调用方加 1 后相乘。
+func gear_mod(key: String, db: DefDatabase) -> float:
+	if db == null:
+		return 0.0
+	var total := 0.0
+	for item in gear:
+		var def: RingDef = db.get_def(str(item))
+		if def == null or def.def_type != "ApparelDef":
+			continue
+		var mods: Dictionary = def.get_field("statMods", {})
+		total += float(mods.get(key, 0.0))
+	return total
+
+
+## 全部服装的保暖值之和（°C），叠加到所在格温度上作为体感温度。
+func insulation(db: DefDatabase) -> float:
+	if db == null:
+		return 0.0
+	var total := 0.0
+	for item in gear:
+		var def: RingDef = db.get_def(str(item))
+		if def != null and def.def_type == "ApparelDef":
+			total += float(def.get_field("insulation", 0.0))
+	return total
+
+
+## 护甲值（0–1）：多件按 1−Π(1−aᵢ) 叠乘，单件时等于其自身。
+func armor(db: DefDatabase) -> float:
+	if db == null:
+		return 0.0
+	var remain := 1.0
+	for item in gear:
+		var def: RingDef = db.get_def(str(item))
+		if def != null and def.def_type == "ApparelDef":
+			remain *= 1.0 - clampf(float(def.get_field("armor", 0.0)), 0.0, 1.0)
+	return 1.0 - remain

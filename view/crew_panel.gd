@@ -2,7 +2,7 @@
 ## 竖排行；行内自左向右：头像 / 名字 / 性别 / 种族 / 芯片 / 工作 / 心情 / 健康。
 ## 头像走 PawnPortrait：槽 56×56，当前只画头底图，附加组件留空待实现。
 ## 不建行节点：_draw 自绘 + _gui_input 命中，与 WorkPanel 同一套做法。
-## 悬停：表头出字段释义，行内出当前值释义，文案统一取自 lang/glossary.json。
+## 悬停：表头出字段释义，行内出当前值释义，文案统一取自 lang/glossary/glossary.json。
 extends Control
 class_name CrewPanel
 

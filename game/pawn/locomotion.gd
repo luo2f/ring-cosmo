@@ -33,6 +33,9 @@ static func speed(pawn: Pawn, db: DefDatabase = null) -> float:
 				base = float(race.get_field("baseStats", {}).get("moveSpeed", DEFAULT_SPEED))
 		if base <= 0.0:
 			base = DEFAULT_SPEED
+	# 装备负重惩罚：statMods.moveSpeed −0.2 记作 ×0.8，逐件累加后夹在 0.2–2.0
+	if db != null:
+		base *= clampf(1.0 + pawn.gear_mod("moveSpeed", db), 0.2, 2.0)
 	var factor := 1.0
 	for item in pawn.hediffs:
 		var hediff := item as Hediff

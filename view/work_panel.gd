@@ -3,7 +3,7 @@
 ## 列头 = 工种（按 naturalPriority 降序），上几何图标、下竖排两字；行 = 乘员。
 ## 默认勾选模式：左键翻转开关。标题栏「精细」按钮切到 0–4 模式：左键 +1、右键 −1，
 ## 两种模式共用同一份 WorkSettings 数据，切模式不改数值。
-## 悬停：列头出工种释义，行内格出当前优先级；文案取自 lang/glossary.json。
+## 悬停：列头出工种释义，行内格出当前优先级；文案取自 lang/glossary/glossary.json。
 ## 用 `_draw()` 自绘格子 + `_gui_input` 命中判定，不为每格建节点。
 extends Control
 class_name WorkPanel

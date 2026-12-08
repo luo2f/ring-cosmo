@@ -23,8 +23,8 @@ func _ready() -> void:
 		passed = false
 	else:
 		print("[M0] Def 加载完成：%d 个 Def / %d 个类型" % [db.defs.size(), db.by_type.size()])
-		if db.defs.size() != 149 or db.by_type.size() != 34:
-			push_error("[M0] Def 规模不符：期望 149/34，实际 %d/%d" % [db.defs.size(), db.by_type.size()])
+		if db.defs.size() != 160 or db.by_type.size() != 34:
+			push_error("[M0] Def 规模不符：期望 160/34，实际 %d/%d" % [db.defs.size(), db.by_type.size()])
 			passed = false
 		var human_def := db.get_def("Human")
 		var resolved_body = db.get_resolved_ref(human_def, "body")

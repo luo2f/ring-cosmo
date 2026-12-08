@@ -355,18 +355,37 @@ func _bio_text() -> String:
 func _role_text() -> String:
 	var pawn := _pawn
 	var rows := PackedStringArray()
+	var slot_names := {"head": "头部", "torso": "躯干", "legs": "腿部", "feet": "脚部"}
 	rows.append(_section("栏位"))
-	for slot in ["头部", "躯干", "内衬", "外装", "背包", "手持"]:
-		rows.append(_kv(slot, "[color=#99a6b8]（空）[/color]"))
+	for slot in ["head", "torso", "legs", "feet"]:
+		var worn := pawn.gear_in_slot(slot, db)
+		if worn.is_empty():
+			rows.append(_kv(str(slot_names[slot]), "[color=#99a6b8]（空）[/color]"))
+		else:
+			rows.append(_kv(str(slot_names[slot]), Loc.def_label(worn, db)))
 	rows.append("")
-	rows.append(_section("已装备"))
-	if pawn.gear.is_empty():
-		rows.append("[color=#99a6b8]　无[/color]")
-	else:
-		for item in pawn.gear:
-			rows.append("　· %s" % Loc.def_label(str(item), db))
-	rows.append("")
-	rows.append("[color=#99a6b8]栏位系统尚未接入：现在装备是字符串列表，没有「哪件穿在哪个部位」的映射，\n所以上面六个栏位恒为空。换装 UI 与栏位映射排在第三批。[/color]")
+	rows.append(_section("合计"))
+	rows.append(_kv("保暖", "+%d °C" % int(pawn.insulation(db))))
+	rows.append(_kv("护甲", "%d%%" % int(round(pawn.armor(db) * 100.0))))
+	rows.append(_kv("移速", "×%.2f" % (1.0 + pawn.gear_mod("moveSpeed", db))))
+	var weapons := PackedStringArray()
+	var chips := PackedStringArray()
+	for item in pawn.gear:
+		var def: RingDef = db.get_def(str(item)) if db != null else null
+		if def == null:
+			continue
+		if def.def_type == "WeaponDef":
+			weapons.append(Loc.def_label(str(item), db))
+		elif def.def_type == "ChipDef":
+			chips.append(Loc.def_label(str(item), db))
+	if not weapons.is_empty():
+		rows.append("")
+		rows.append(_section("手持"))
+		rows.append("　· " + "、".join(weapons))
+	if not chips.is_empty():
+		rows.append("")
+		rows.append(_section("芯片"))
+		rows.append("　· " + "、".join(chips))
 	return "\n".join(rows)
 
 

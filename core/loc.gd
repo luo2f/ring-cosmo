@@ -7,7 +7,7 @@ class_name Loc
 
 const DEFAULT_PATH := "res://lang/zh_CN.json"
 ## 补充词典：界面术语解释等非 Def 文案，键与主词典同构，加载后合并。
-const EXTRA_PATHS: Array[String] = ["res://lang/glossary.json"]
+const EXTRA_PATHS: Array[String] = ["res://lang/glossary/glossary.json"]
 
 static var _strings: Dictionary = {}
 static var _loaded := false

@@ -368,10 +368,10 @@ func _multi_lines() -> PackedStringArray:
 				continue
 			var hp := pawn.health.efficiency() if pawn.health != null else 1.0
 			# 四项挤在一行：标签两字保留，数字不带 %，宽度压在 PANEL_W 内
-			out.append("%s%s　睡眠%d　饮食%d　健康%d　装备—" % [
+			out.append("%s%s　睡眠%d　饮食%d　健康%d　装备%d件" % [
 				"·" if pawn.command_hold else "",
 				pawn.label(), _pct(_need_value(pawn, "Rest")),
-				_pct(_need_value(pawn, "Hunger")), _pct(hp)])
+				_pct(_need_value(pawn, "Hunger")), _pct(hp), pawn.gear.size()])
 		return out
 	var worst_name := ""
 	var worst_value := 1.01
@@ -613,11 +613,28 @@ func _health_lines(pawn: Pawn) -> PackedStringArray:
 
 func _gear_lines(pawn: Pawn) -> PackedStringArray:
 	var out := PackedStringArray()
+	var slot_names := {"head": "头部", "torso": "躯干", "legs": "腿部", "feet": "脚部"}
 	if pawn.gear.is_empty():
 		out.append("装备 —")
 	else:
 		for gear_name in pawn.gear:
-			out.append("装备 %s" % Loc.def_label(str(gear_name), db))
+			var def: RingDef = db.get_def(str(gear_name)) if db != null else null
+			var label := Loc.def_label(str(gear_name), db)
+			if def == null:
+				out.append("装备 %s" % label)
+			elif def.def_type == "ApparelDef":
+				out.append("%s %s　保暖+%d　护甲%d%%" % [
+					str(slot_names.get(str(def.get_field("slot", "")), "装备")), label,
+					int(def.get_field("insulation", 0.0)),
+					int(round(float(def.get_field("armor", 0.0)) * 100.0))])
+			elif def.def_type == "WeaponDef":
+				out.append("武器 %s　伤害%d　射程%d" % [
+					label, int(def.get_field("damage", 0.0)), int(def.get_field("range", 0.0))])
+			else:
+				out.append("芯片 %s" % label)
+		out.append("合计 保暖+%d　护甲%d%%　移速×%.2f" % [
+			int(pawn.insulation(db)), int(round(pawn.armor(db) * 100.0)),
+			1.0 + pawn.gear_mod("moveSpeed", db)])
 	out.append("指挥权限 %s" % ("有" if pawn.grants_command else "无"))
 	out.append("真实数据 %s" % ("有" if pawn.grants_true_data else "无"))
 	out.append("囚犯标记 %s" % ("是" if pawn.is_prisoner else "否"))

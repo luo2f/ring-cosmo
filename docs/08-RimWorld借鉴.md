@@ -185,7 +185,7 @@ ilspycmd -l c Assembly-CSharp.dll            # 列 15200 个类型
 |---|---|---|---|
 | 工作优先级矩阵 | `Pawn_WorkSettings.priorities` 是 `DefMap<WorkTypeDef,int>`：0=关，1 最高 … 4 最低，默认 3；`WorkGiversInOrderNormal` = 按优先级展开 `WorkGiver`，逐个 `ShouldSkip()` 过滤 | `PawnAI.plan()` 硬编码 4 个站点，无优先级、无工种 | **值得抄**，是「工作」页签的实质内容，也是 AI 从写死升级的入口 |
 | 状态效果 | `Hediff`（868 行）：可叠加、绑部位、有 `severity` 与阶段、每 tick 生效、有免疫与治疗 | `PawnHealth` 只有血量 + 轻/重伤两级 | **值得抄**。中毒、感染、缺氧、止痛都要它 |
-| 属性计算管道 | `StatWorker` + `StatPart`：`offset` / `factor` / 曲线 / 后处理多段修改器，`StatRequest` 携带上下文 | `Pawn.abilities` 是裸 `float`，装备与心情无法影响属性 | **值得抄**。否则「芯片看到真实值」之外的加成无处落 |
+| 属性计算管道 | `StatWorker` + `StatPart`：`offset` / `factor` / 曲线 / 后处理多段修改器，`StatRequest` 携带上下文 | 心情与状态效果已作为 `StatBlock` 的 factor part，装备负重接在 `Locomotion.speed`；尚未做成带 key 的通用管道 | **值得抄**。做成 keyed 后才好让装备影响任意属性 |
 | 存储区 | `Zone_Stockpile`：区域 + 允许物品类别 + 优先级 | `FrameGrid.add_item` 直接塞格 | 值得抄（中） |
 | 配方单 | `Bill` / `BillStack`：做 N 个 / 做到 N 个 / 无限、材料、技能门槛、暂停 | 无 | 等生产系统 |
 | 房间评分 | `RoomStat`（beauty / impressiveness / cleanliness / space）+ `RoomStatWorker` | `RoomDetector` 只判功能（Bedroom/Bridge） | 值得抄（中），心情系统要用 |

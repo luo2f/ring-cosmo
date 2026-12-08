@@ -11,12 +11,22 @@
 extends Node
 
 
+## GUI 点击按悬停控件路由：先发一次鼠标移动，否则点击会穿透到世界层。
+func _hover_at(pos: Vector2) -> void:
+	var mm := InputEventMouseMotion.new()
+	mm.position = pos
+	mm.global_position = pos
+	mm.relative = Vector2.ZERO
+	Input.parse_input_event(mm)
+
+
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	var shot_path := ""
 	var tab := ""
 	var click := Vector2(-1.0, -1.0)
 	var click2 := Vector2(-1.0, -1.0)
+	var click3 := Vector2(-1.0, -1.0)
 	var move := Vector2(-1.0, -1.0)
 	var rclick := Vector2(-1.0, -1.0)
 	var drag_from := Vector2(-1.0, -1.0)
@@ -41,6 +51,10 @@ func _ready() -> void:
 			var parts2 := String(args[i + 1]).split(",")
 			if parts2.size() == 2:
 				click2 = Vector2(float(parts2[0]), float(parts2[1]))
+		elif args[i] == "--click3" and i + 1 < args.size():
+			var parts3 := String(args[i + 1]).split(",")
+			if parts3.size() == 2:
+				click3 = Vector2(float(parts3[0]), float(parts3[1]))
 		elif args[i] == "--rclick" and i + 1 < args.size():
 			var rp := String(args[i + 1]).split(",")
 			if rp.size() == 2:
@@ -94,6 +108,8 @@ func _ready() -> void:
 		await get_tree().process_frame
 	if rclick.x >= 0.0:
 		await get_tree().create_timer(0.3).timeout
+		_hover_at(rclick)
+		await get_tree().process_frame
 		for pressed in [true, false]:
 			var rev := InputEventMouseButton.new()
 			rev.button_index = MOUSE_BUTTON_RIGHT
@@ -104,6 +120,8 @@ func _ready() -> void:
 			await get_tree().process_frame
 	if click.x >= 0.0:
 		await get_tree().create_timer(0.3).timeout
+		_hover_at(click)
+		await get_tree().process_frame
 		for pressed in [true, false]:
 			var ev := InputEventMouseButton.new()
 			ev.button_index = MOUSE_BUTTON_LEFT
@@ -114,6 +132,8 @@ func _ready() -> void:
 			await get_tree().process_frame
 	if click2.x >= 0.0:
 		await get_tree().create_timer(0.6).timeout
+		_hover_at(click2)
+		await get_tree().process_frame
 		for pressed in [true, false]:
 			var ev2 := InputEventMouseButton.new()
 			ev2.button_index = MOUSE_BUTTON_LEFT
@@ -145,6 +165,18 @@ func _ready() -> void:
 				await get_tree().process_frame
 		else:
 			print("[Shot] 无法识别的键：", key_name)
+	if click3.x >= 0.0:
+		await get_tree().create_timer(1.2).timeout
+		_hover_at(click3)
+		await get_tree().process_frame
+		for pressed in [true, false]:
+			var ev3 := InputEventMouseButton.new()
+			ev3.button_index = MOUSE_BUTTON_LEFT
+			ev3.pressed = pressed
+			ev3.position = click3
+			ev3.global_position = click3
+			Input.parse_input_event(ev3)
+			await get_tree().process_frame
 	await get_tree().create_timer(delay).timeout
 	if probe:
 		await get_tree().process_frame
