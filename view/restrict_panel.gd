@@ -10,9 +10,13 @@ const COLOR_BORDER := Color(0.30, 0.42, 0.55, 0.95)
 const COLOR_TITLE := Color(0.95, 0.97, 1.0)
 const COLOR_TEXT := Color(0.86, 0.90, 0.96)
 const COLOR_DIM := Color(0.60, 0.68, 0.78)
+## 弹出：与其它底部面板同参数，下移 24px 再上滑 160ms
+const SLIDE_DIST := 24.0
+const SLIDE_TIME := 0.16
 
 var _panel: Panel = null
 var _rows_root: VBoxContainer = null
+var _slide_tween: Tween = null
 ## 面板底边锚点（屏幕 Y）：由 game_screen 设为底栏上沿，open 时据此定位
 var bottom_anchor: float = 862.0
 
@@ -77,6 +81,20 @@ func open(pawns: Array, db: DefDatabase = null) -> void:
 	# 面板底边贴底栏上沿（参考图：管制面板从底栏上方弹出）
 	_panel.position.y = bottom_anchor - _panel.size.y
 	visible = true
+	_slide_in()
+
+
+## 自下向上滑入：面板本体下移 24px 再回位，与工作 / 人员 / 摘要面板同参数。
+func _slide_in() -> void:
+	if _panel == null:
+		return
+	var target := _panel.position
+	_panel.position = target + Vector2(0.0, SLIDE_DIST)
+	if _slide_tween != null and _slide_tween.is_valid():
+		_slide_tween.kill()
+	_slide_tween = create_tween()
+	_slide_tween.tween_property(_panel, "position", target, SLIDE_TIME)\
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 func close() -> void:

@@ -167,7 +167,7 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `ship/world_clock.gd` | 世界时钟：30 ticks/秒、1 游戏天 30000 ticks；`label_clock()`（HH：MM）+ `label_run()`（本舰已安全运行x年x月x日，1月=30天、1年=12月） |
 | `ship/temperature.gd` | 温度模型（世界观版）：舱内供氧 = 20°C、舱内失压 = -40°C、舱外 = 宇宙背景 -270°C；只查询不模拟热传导 |
 | `core/behavior_log.gd` | 乘员行为日志：按 tick 记录各行为耗时，flush 落 user://logs/behavior_*.txt；设置面板开关控制 |
-| `view/restrict_panel.gd` | 管制面板：列出乘员，芯片者可调作息（入睡/起床小时 −+），自由民只读；跨午夜窗口由 game_screen 判定 |
+| `view/restrict_panel.gd` | 管制面板：列出乘员，芯片者可调作息（入睡/起床小时 −+），自由民只读；跨午夜窗口由 game_screen 判定；贴底栏上沿、左边线 x=24，`open()` 末尾 `_slide_in()` 自下向上滑入 24px / 160ms |
 | `ship/build_queue.gd` | 建造任务队列：入队、找施工点（形状外沿最近可走格）、进度比值；分配与推进由 game_screen 的 30Hz 驱动 |
 | `ship/ship_layout.gd` | 舰船布局生成：船头船尾四级收边轮廓、中央舰桥走廊、驾驶室在前/动力室在后、两侧舱室共用墙、每舱一门、舱内设施按形状摆位；`for_rule` 按 `ShipGenRuleDef` 生成敌舰；`debug_report` 输出 ASCII 图 + 舱室表 + 设施落位表 |
 | `ship/room_detector.gd` | flood fill 识别舱室 |
