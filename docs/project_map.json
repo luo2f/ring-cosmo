@@ -18,13 +18,13 @@
     }
   ],
   "counts": {
-    "connect_calls": 61,
+    "connect_calls": 66,
     "data_files": 44,
     "def_keys": 8,
     "res_paths": 21,
     "scenes": 11,
-    "scripts": 99,
-    "signal_decls": 22
+    "scripts": 101,
+    "signal_decls": 25
   },
   "data_files": [
     "assets/config/pawn/default.json",
@@ -928,6 +928,26 @@
       "res_paths": [],
       "signals": []
     },
+    "view/action_bar.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 1,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": [
+        "action_pressed"
+      ]
+    },
+    "view/action_button.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 2,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": [
+        "pressed"
+      ]
+    },
     "view/bio_window.gd": {
       "autoload_refs": [],
       "class_name": "",
@@ -1054,7 +1074,7 @@
         "Voice"
       ],
       "class_name": "",
-      "connect_count": 19,
+      "connect_count": 20,
       "def_keys": [
         "Rest"
       ],
@@ -1074,10 +1094,12 @@
     "view/info_panel.gd": {
       "autoload_refs": [],
       "class_name": "",
-      "connect_count": 1,
+      "connect_count": 2,
       "def_keys": [],
       "res_paths": [],
-      "signals": []
+      "signals": [
+        "command_pressed"
+      ]
     },
     "view/message_log.gd": {
       "autoload_refs": [],

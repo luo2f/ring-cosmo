@@ -23,6 +23,9 @@ const NEED_DECAY_SCALE := 0.002
 const OXYGEN_RESUPPLY_RATE := 0.004
 ## 演示船开局物资。正式版应由星域 / 贸易 / 打捞供给，这里只为让建造与拆除闭环跑得通。
 const DEMO_STOCK: Dictionary = {"materials": 60.0, "steel": 30.0}
+## 左侧停靠区右边界 = 边距 24 + 摘要面板 380 + 间隙 10 + 动作条 56 + 留白 16。
+## 页签面板（工作 / 人员）从这里起，让开左下摘要面板与其右侧的动作按钮条。
+const LEFT_DOCK_RIGHT := 486.0
 
 ## 状态效果 → 台词情境（出现时本人喊一句）
 const HEDIFF_SPEECH: Dictionary = {
@@ -453,10 +456,11 @@ func _build_views() -> void:
 		top_label.text = "演示船体 · 墙/门/管线/设施均为占位贴图"
 
 	# 左下信息面板：摘要 + 维度按钮 + 维度详情弹框；无选中时整体隐藏
+	# 宽给 560：摘要面板本身 380，右侧 546 起还有动作按钮条，须落在本节点 rect 内
 	info_panel = InfoPanel.new()
 	ui_root.add_child(info_panel)
 	info_panel.position = Vector2(24.0, 240.0)
-	info_panel.size = Vector2(380.0, 646.0)
+	info_panel.size = Vector2(560.0, 646.0)
 	info_panel.setup(db, grid)
 	info_panel.command_pressed.connect(_on_command_pressed)
 
@@ -1328,10 +1332,10 @@ func _layout_ui() -> void:
 		build_panel.bar_top = top
 		build_panel.relayout()
 	if work_panel != null:
-		# 贴底栏上沿；x 让开左侧信息面板（380 宽 + 24 边距）
-		work_panel.position = Vector2(420.0, top - work_panel.size.y)
+		# 贴底栏上沿；x 让开左侧信息面板与动作按钮条
+		work_panel.position = Vector2(LEFT_DOCK_RIGHT, top - work_panel.size.y)
 	if crew_panel != null:
-		crew_panel.position = Vector2(420.0, top - crew_panel.panel_height())
+		crew_panel.position = Vector2(LEFT_DOCK_RIGHT, top - crew_panel.panel_height())
 	# 管制面板内部自绘，用锚点让它自己贴底栏上沿
 	if restrict_panel != null:
 		restrict_panel.bottom_anchor = top

@@ -198,7 +198,9 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `pipe_view.gd` | 管线覆盖层，默认隐藏，P 键切换；按邻接掩码取 `art/placeholders/pipe/<Def>/mask_N.png` |
 | `pawn_view_layers.gd` | 启用中的分层小人 `PawnViewLayers`：读 `assets/config/pawn/<style>.json`（默认 `default`）按 z 序分层绘制；鼠族原图（`art/placeholders/pawn_ratkin/` 431 张）+ Nals 式分层面部（眨眼/mood 情绪/状态映射五官形状），无四肢、双手两圆，west 全局镜像；sleep/nap 程序化姿态；位置平滑 |
 | `select_view.gd` | 选择与指令：点选（单位 > 设施 > 墙）、拖动框选、右键下令、选框与选中环；多人移动走 `_move_selected_to`，一人一格就近分配（`_spots_around` 逐圈扩、按曼哈顿距离排序）；`set_command_hold` 收掉自动行为并锁原地；只发 `selection_changed`，文字汇报归 `info_panel.gd`；建造期 `enabled=false` 让位；抬起事件仅在收到过按下时才结算，免得「UI 上按下、世界里松开」清掉选中 |
-| `info_panel.gd` | 左下选中信息面板：自下而上为摘要面板、按钮行、按钮上方的详情弹框；按钮行首是「命令」（有选中即显示，文案随状态切换），其后为六维按钮（仅单选显示）；多选摘要给人数 / 平均心情 / 最缺需求 / 名单，有人待命时改为逐人睡眠·饮食·健康·装备；摘要高度随行数自适应；主面板与弹框 `mouse_filter=STOP`，点它不掉选中 |
+| `info_panel.gd` | 左下选中信息面板：自下而上为摘要面板、六维按钮行（仅单选出）、按钮上方的详情弹框；摘要面板右侧挂 `ActionBar`（底边与面板齐平），命令是其中第 1 个动作；多选摘要给人数 / 平均心情 / 最缺需求 / 名单，有人待命时改为逐人睡眠·饮食·健康·装备；摘要高度随行数自适应；主面板与弹框 `mouse_filter=STOP`，点它不掉选中 |
+| `action_bar.gd` | 动作按钮条（`ActionBar`）：按优先级追加，第 1 个贴摘要面板，从左向右排满一行（`COLUMNS=4`）后向上换行；容器 `IGNORE` 不吃输入，命中交给内部按钮；`set_action_active()` 切激活态 |
+| `action_button.gd` | 正方形动作按钮（`ActionButton`）：56×56 自绘，图标 22px 在上、文字 12px 在下；`flag` 旗子 / `list` 列表两种图标；底框按「底色\|边框色」缓存 StyleBoxFlat；激活态转琥珀（命令待命中）；按下时 `pressed(action_id)` |
 | `build_panel.gd` | 建筑面板（Architect）：左侧 2 列文字分类网格（`BuildCategoryDef` 按 order）+ 底栏上方横排设施卡（上图下名，按 `uiOrder` 排），全部贴底栏上沿；**卡条最左两张常驻命令卡**「取消」「拆除」（`command_picked` 信号，任何分类下都在）；悬停弹信息小窗（名称/工作量/占地/功能/电力/质量/管线/通行/容量/造价）。根节点铺满视口但 `MOUSE_FILTER_IGNORE`，只有按钮吃点击 |
 | `build_ghost.gd` | 建造预览：按形状逐格画半透明块，可建绿/不可建红；Q/E 旋转（凹形一起转）、左键入队列、右键或 Esc 取消。另有**拆除模式**（`select_demolish()`）：单格红框、`has_removable` 判命中、左键 emit `demolish_requested` |
 | `build_queue_panel.gd` | 建造队列面板：右侧列出任务名称、坐标、状态（待派工/前往中/施工中）与进度百分比 |
@@ -230,7 +232,7 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `frame_preview.gd` | 基架变体预览板，调试遗留 |
 | `demo_panel.gd` | 侧栏文本框 |
 | `pipe_menu.gd` | 管线菜单 |
-| `view/README.md` | view/ 逻辑分组与命名规范；37 个脚本物理位置不变 |
+| `view/README.md` | view/ 逻辑分组与命名规范；39 个脚本物理位置不变 |
 
 ### 4.5 scenes/
 
@@ -483,7 +485,9 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `pipe_view.gd` | 16 mask 占位线；5 形态素材已按指令删除；无布线交互 |
 | `pawn_view_layers.gd` | sleep/nap 为程序化姿态；新 shape 须补 `_draw_part` 分支 |
 | `select_view.gd` | 无双击；右键移动按人分配落点，但只按距离贪心、不做人流避让；右键下令未过 `Permission.evaluate`（服从判定在 `game_screen` 的命令入口） |
-| `info_panel.gd` | 多选摘要与「命令」按钮已接；批量指令只此一种；`crew` 页签空 |
+| `info_panel.gd` | 动作条只有「命令」一个动作；批量指令仅此一种 |
+| `action_bar.gd` | 一行固定 4 列，不做纵向自适应；未做拖动排序与快捷键提示 |
+| `action_button.gd` | 无禁用态；图标只有 `flag` / `list` 两种 |
 | `build_panel.gd` | 分类不能收起；卡条不换行，同类设施超过 10 个会超出屏幕右边界；无搜索与排序 |
 | `build_ghost.gd` | 只显示可建性，不就地显示材料是否够（材料在 `game_screen` 入队时校验）；拆除模式仅显示单格红框，但点任意格拆整件多格设施 |
 | `build_queue_panel.gd` | 行数上限 6，超出只提示总数；无拖动排序 |

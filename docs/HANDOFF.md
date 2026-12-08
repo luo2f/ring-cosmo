@@ -174,7 +174,7 @@ Git 使用见 §9；Godot 编辑器内哪些关联能看懂、哪些无法实现
 | 分支 | `main`；首次提交为基线，未配置远端 |
 | 提交身份 | `Chaos_Florence` <38845163+luo2f@users.noreply.github.com>（全局配置） |
 | 排除 | `.godot/`（18 MB 导入缓存）、`build/`（Def→`.tres` 构建产物）、`_*.log`、`_debug/`、`_screenshots/`、`/*.png` 临时截图、`export_presets.cfg` |
-| 必须提交 | `project.godot`、99 个 `.gd`（不含 `build/godot/` 下 2 个构建产物）、11 个 `.tscn`、44 个 JSON、627 张 `.png`、629 个 `.import`、102 个 `.gd.uid`、28 篇 `.md` |
+| 必须提交 | `project.godot`、101 个 `.gd`（工程 99 + `addons/` 2，不含 `build/godot/` 下 2 个构建产物）、11 个 `.tscn`、45 个 JSON、627 张 `.png`、629 个 `.import`、104 个 `.gd.uid`、28 篇 `.md` |
 | 工程外不入库 | `RingCosmo/_docs_archive/`、`_ref-*`、外层 `_source` 与 `_screenshots/` |
 
 常用命令（工作目录 = 仓库根）：
@@ -206,10 +206,10 @@ Git 使用见 §9；Godot 编辑器内哪些关联能看懂、哪些无法实现
 
 | 手段 | 落点 | 编辑器内效果 |
 |---|---|---|
-| `class_name` | 93 / 99 个脚本 | 跳转定义、查找引用、自动补全、类型检查 |
+| `class_name` | 95 / 101 个脚本 | 跳转定义、查找引用、自动补全、类型检查 |
 
-口径：93 / 99 为工程内全部 `.gd`（不含 `build/godot/` 2 个构建产物）。未注册的 6 个：4 个 autoload（`DebugLog`、`GameSettings`、`VoicePlayer`、`ShotOnArg`）避免与单例名冲突，另 2 个为 `addons/pawn_rig_editor/` 插件内脚本。
-| `##` 文档注释 | 99 / 99 个脚本 | 鼠标悬停提示、脚本编辑器类参考 |
+口径：95 / 101 为工程内全部 `.gd`（工程 99 + `addons/` 2，不含 `build/godot/` 2 个构建产物）。未注册的 6 个：4 个 autoload（`DebugLog`、`GameSettings`、`VoicePlayer`、`ShotOnArg`）避免与单例名冲突，另 2 个为 `addons/pawn_rig_editor/` 插件内脚本。
+| `##` 文档注释 | 101 / 101 个脚本 | 鼠标悬停提示、脚本编辑器类参考 |
 | 〔关联导览〕注释块 | 9 个入口脚本头部 | 悬停即见「读取 → 产出 → 调用方 → 扩展点」 |
 | `.tscn` + `ExtResource` | 11 个场景 | 场景树可视化节点结构与脚本挂载 |
 | `signal` / 类型标注 | 21 处声明、`var db: DefDatabase` | 编辑器推断连线与类型 |

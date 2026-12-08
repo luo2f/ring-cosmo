@@ -169,13 +169,14 @@ func _ready() -> void:
 			if ip != null:
 				var t = ip.get("_title")
 				var b = ip.get("_body")
-				var cb = ip.get("_cmd_btn")
+				var cb = ip.get("_action_bar")
 				if t != null:
 					print("[Probe] info_title=", t.text)
 				if b != null:
 					print("[Probe] info_body=", str(b.text).replace("\n", " / "))
 				if cb != null:
-					print("[Probe] cmd_btn=", cb.text, " rect=", cb.get_global_rect())
+					print("[Probe] action_bar=", cb.position, " size=", cb.size,
+						" visible=", cb.visible)
 			var cp = scene.get("crew_panel")
 			if cp != null:
 				print("[Probe] crew_panel=", cp.position, " size=", cp.size,

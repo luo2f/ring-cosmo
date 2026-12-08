@@ -1,6 +1,7 @@
 ## Ring Cosmo · 选中信息面板（摘要 → 维度按钮 → 维度详情弹框）
 ## 自下而上三段：左下摘要面板、其上的维度按钮行、按钮上方弹出的详情框。
-## 只有「单选一个 Pawn」出维度按钮；设施/墙/多选只出摘要；无选中整体隐藏。
+## 摘要面板右侧另有 ActionBar（正方形动作按钮），底边与摘要面板对齐，命令在里面。
+## 只有「单选一个 Pawn」出维度按钮；设施/墙/多选只出摘要与动作条；无选中整体隐藏。
 ## 主面板 mouse_filter = STOP：点面板本身不掉选中（穿透到世界会被判成点空地）。
 ## 数据全部现取现算，不做缓存；每 0.25 秒按当前选中重算一次文本。
 extends Control
@@ -13,6 +14,8 @@ const PANEL_W := 380.0
 const SUMMARY_H := 152.0
 const BTN_H := 34.0
 const BTN_GAP := 6.0
+## 动作按钮条与摘要面板之间的横向间距
+const ACTION_GAP := 10.0
 const POPUP_GAP := 8.0
 const POPUP_MIN_W := 380.0
 const POPUP_MAX_W := 560.0
@@ -49,8 +52,8 @@ var _panel: Panel = null
 var _title: Label = null
 var _body: Label = null
 var _btn_row: HBoxContainer = null
-## 命令按钮：有选中就显示，按人多选同样可用；文案随状态在「命令 / 解除命令」间切换
-var _cmd_btn: Button = null
+## 动作按钮条：贴在摘要面板右侧，与面板底边对齐；命令是第 1 个（最高优先级）
+var _action_bar: ActionBar = null
 var _buttons: Dictionary = {}      # dim -> Button
 var _popup: Panel = null
 var _popup_title: Label = null
@@ -94,10 +97,13 @@ func _build() -> void:
 	_btn_row.add_theme_constant_override("separation", int(BTN_GAP))
 	_btn_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_btn_row)
-	_cmd_btn = _make_cmd_button()
-	_btn_row.add_child(_cmd_btn)
 	for dim in DIMS:
 		_btn_row.add_child(_make_dim_button(dim))
+
+	_action_bar = ActionBar.new()
+	add_child(_action_bar)
+	_action_bar.add_action("command", "命令", "flag")
+	_action_bar.action_pressed.connect(_on_action_pressed)
 
 	_popup = Panel.new()
 	_popup.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -142,21 +148,6 @@ func _make_label(font_size: int, color: Color) -> Label:
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
 	return label
-
-
-## 命令按钮与维度按钮同高，固定宽，不参与等分；琥珀色表示这是指挥类动作
-func _make_cmd_button() -> Button:
-	var button := Button.new()
-	button.focus_mode = Control.FOCUS_NONE
-	button.text = "命令"
-	button.custom_minimum_size = Vector2(96, BTN_H)
-	button.add_theme_font_size_override("font_size", 15)
-	button.add_theme_color_override("font_color", Color(1.0, 0.88, 0.62, 1.0))
-	button.add_theme_color_override("font_hover_color", Color(1, 1, 1, 1))
-	for state in ["normal", "hover", "pressed", "hover_pressed"]:
-		button.add_theme_stylebox_override(state, _button_style(state))
-	button.pressed.connect(func() -> void: command_pressed.emit())
-	return button
 
 
 func _make_dim_button(dim: String) -> Button:
@@ -210,6 +201,9 @@ func _layout() -> void:
 	var row_top := _row_top()
 	_btn_row.position = Vector2(0, row_top)
 	_btn_row.size = Vector2(PANEL_W, BTN_H)
+	# 动作按钮条贴面板右侧、底边与面板底边齐平
+	if _action_bar != null:
+		_action_bar.position = Vector2(PANEL_W + ACTION_GAP, h - _action_bar.size.y)
 
 
 ## 摘要高度随文本行数变化：多选时人数多，面板向上长，不吃掉上面的画面。
@@ -287,14 +281,14 @@ func _single_pawn(pawns: Array) -> Pawn:
 
 # ---------- 内容 ----------
 
-## 单选：命令按钮 + 六个维度；多选：只有命令按钮；无选中：整行隐藏。
+## 单选：维度按钮行 + 动作条；多选：只留动作条；无选中：两者都隐藏。
 func _set_buttons_visible(has_single: bool) -> void:
 	var has_any := not _pawns.is_empty()
-	if _cmd_btn != null:
-		_cmd_btn.visible = has_any
 	for dim in _buttons.keys():
 		(_buttons[dim] as Button).visible = has_single
-	_btn_row.visible = has_any or has_single
+	_btn_row.visible = has_single
+	if _action_bar != null:
+		_action_bar.visible = has_any
 	if not _btn_row.visible:
 		_close_popup()
 
@@ -320,7 +314,7 @@ func _refresh_content() -> void:
 		_close_popup()
 		visible = false
 		return
-	_refresh_cmd_button()
+	_refresh_actions()
 	# 摘要内容变长（多选名单）时向上长，不遮住上方画面
 	var want_h := _summary_h()
 	if not is_equal_approx(_panel.size.y, want_h):
@@ -437,11 +431,16 @@ func _pct(value: float) -> int:
 	return int(round(clampf(value, 0.0, 1.0) * 100.0))
 
 
-func _refresh_cmd_button() -> void:
-	if _cmd_btn == null:
+## 有人处于待命态时按钮转激活色；文案始终是「命令」，不随状态改名
+func _refresh_actions() -> void:
+	if _action_bar == null:
 		return
-	_cmd_btn.text = "解除命令" if _any_hold() else "命令"
-	_cmd_btn.disabled = _pawns.is_empty()
+	_action_bar.set_action_active("command", _any_hold())
+
+
+func _on_action_pressed(action_id: String) -> void:
+	if action_id == "command":
+		command_pressed.emit()
 
 
 func _focus_title() -> String:
