@@ -6,6 +6,9 @@
 extends Control
 class_name InfoPanel
 
+## 按下「命令」按钮：由 game_screen 读当前选中，逐人过服从判定后切换待命状态。
+signal command_pressed
+
 const PANEL_W := 380.0
 const SUMMARY_H := 152.0
 const BTN_H := 34.0
@@ -46,6 +49,8 @@ var _panel: Panel = null
 var _title: Label = null
 var _body: Label = null
 var _btn_row: HBoxContainer = null
+## 命令按钮：有选中就显示，按人多选同样可用；文案随状态在「命令 / 解除命令」间切换
+var _cmd_btn: Button = null
 var _buttons: Dictionary = {}      # dim -> Button
 var _popup: Panel = null
 var _popup_title: Label = null
@@ -89,6 +94,8 @@ func _build() -> void:
 	_btn_row.add_theme_constant_override("separation", int(BTN_GAP))
 	_btn_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_btn_row)
+	_cmd_btn = _make_cmd_button()
+	_btn_row.add_child(_cmd_btn)
 	for dim in DIMS:
 		_btn_row.add_child(_make_dim_button(dim))
 
@@ -137,6 +144,21 @@ func _make_label(font_size: int, color: Color) -> Label:
 	return label
 
 
+## 命令按钮与维度按钮同高，固定宽，不参与等分；琥珀色表示这是指挥类动作
+func _make_cmd_button() -> Button:
+	var button := Button.new()
+	button.focus_mode = Control.FOCUS_NONE
+	button.text = "命令"
+	button.custom_minimum_size = Vector2(96, BTN_H)
+	button.add_theme_font_size_override("font_size", 15)
+	button.add_theme_color_override("font_color", Color(1.0, 0.88, 0.62, 1.0))
+	button.add_theme_color_override("font_hover_color", Color(1, 1, 1, 1))
+	for state in ["normal", "hover", "pressed", "hover_pressed"]:
+		button.add_theme_stylebox_override(state, _button_style(state))
+	button.pressed.connect(func() -> void: command_pressed.emit())
+	return button
+
+
 func _make_dim_button(dim: String) -> Button:
 	var button := Button.new()
 	button.toggle_mode = true
@@ -177,16 +199,25 @@ func _button_style(state: String) -> StyleBoxFlat:
 func _layout() -> void:
 	# 底边扣掉按钮条占的高度，整个面板（摘要 / 维度按钮 / 弹框）跟着上移
 	var h := size.y - bottom_inset
-	var summary_top := h - SUMMARY_H
+	var summary_h := _summary_h()
+	var summary_top := h - summary_h
 	_panel.position = Vector2(0, summary_top)
-	_panel.size = Vector2(PANEL_W, SUMMARY_H)
+	_panel.size = Vector2(PANEL_W, summary_h)
 	_title.position = Vector2(PAD, summary_top + PAD - 2.0)
 	_title.size = Vector2(PANEL_W - PAD * 2.0, 22.0)
 	_body.position = Vector2(PAD, summary_top + PAD + 22.0)
-	_body.size = Vector2(PANEL_W - PAD * 2.0, SUMMARY_H - PAD * 2.0 - 22.0)
+	_body.size = Vector2(PANEL_W - PAD * 2.0, summary_h - PAD * 2.0 - 22.0)
 	var row_top := _row_top()
 	_btn_row.position = Vector2(0, row_top)
 	_btn_row.size = Vector2(PANEL_W, BTN_H)
+
+
+## 摘要高度随文本行数变化：多选时人数多，面板向上长，不吃掉上面的画面。
+func _summary_h() -> float:
+	var text_h := 0.0
+	if _body != null:
+		text_h = _body.get_combined_minimum_size().y
+	return clampf(PAD * 2.0 + 22.0 + text_h, SUMMARY_H, 440.0)
 
 
 ## 弹框底边贴住按钮行上沿，向上生长；高度取文本自然高度。
@@ -256,9 +287,15 @@ func _single_pawn(pawns: Array) -> Pawn:
 
 # ---------- 内容 ----------
 
-func _set_buttons_visible(flag: bool) -> void:
-	_btn_row.visible = flag
-	if not flag:
+## 单选：命令按钮 + 六个维度；多选：只有命令按钮；无选中：整行隐藏。
+func _set_buttons_visible(has_single: bool) -> void:
+	var has_any := not _pawns.is_empty()
+	if _cmd_btn != null:
+		_cmd_btn.visible = has_any
+	for dim in _buttons.keys():
+		(_buttons[dim] as Button).visible = has_single
+	_btn_row.visible = has_any or has_single
+	if not _btn_row.visible:
 		_close_popup()
 
 
@@ -273,7 +310,8 @@ func _refresh_content() -> void:
 		_title.text = "单位 · %s" % Loc.def_label(_pawn.def_name, db)
 		_body.text = "\n".join(_summary_lines(_pawn))
 	elif _pawns.size() > 1:
-		_title.text = "已框选 %d 个单位" % _pawns.size()
+		_title.text = "%d 人 · %s" % [_pawns.size(),
+			"待命中" if _any_hold() else "平均心情 %d%%" % _pct(_avg_mood())]
 		_body.text = "\n".join(_multi_lines())
 	elif not _focus.is_empty():
 		_title.text = _focus_title()
@@ -282,6 +320,11 @@ func _refresh_content() -> void:
 		_close_popup()
 		visible = false
 		return
+	_refresh_cmd_button()
+	# 摘要内容变长（多选名单）时向上长，不遮住上方画面
+	var want_h := _summary_h()
+	if not is_equal_approx(_panel.size.y, want_h):
+		_layout()
 	if _active.is_empty():
 		return
 	_popup_title.text = "%s · %s" % [
@@ -316,12 +359,44 @@ func _summary_lines(pawn: Pawn) -> PackedStringArray:
 		_state_name(pawn.behavior_state),
 		pawn.current_task if not pawn.current_task.is_empty() else "—"])
 	out.append("心情 %s　信任 %.2f" % [_bar(pawn.mood), pawn.trust])
+	if pawn.command_hold:
+		out.append("命令 待命中（不吃不睡，等指派）")
 	out.append("点上方维度看详细")
 	return out
 
 
+## 多选摘要：有人处于命令态时逐人报睡眠/饮食/健康/装备（装备系统未做，占位）；
+## 否则报全组最缺的需求，再列每人一行。
 func _multi_lines() -> PackedStringArray:
 	var out := PackedStringArray()
+	if _any_hold():
+		for subject in _pawns:
+			var pawn := subject as Pawn
+			if pawn == null:
+				continue
+			var hp := pawn.health.efficiency() if pawn.health != null else 1.0
+			# 四项挤在一行：标签两字保留，数字不带 %，宽度压在 PANEL_W 内
+			out.append("%s%s　睡眠%d　饮食%d　健康%d　装备—" % [
+				"·" if pawn.command_hold else "",
+				pawn.label(), _pct(_need_value(pawn, "Rest")),
+				_pct(_need_value(pawn, "Hunger")), _pct(hp)])
+		return out
+	var worst_name := ""
+	var worst_value := 1.01
+	var worst_pawn := ""
+	for subject in _pawns:
+		var pawn := subject as Pawn
+		if pawn == null:
+			continue
+		for key in pawn.needs.keys():
+			var value := _need_value(pawn, str(key))
+			if value < worst_value:
+				worst_value = value
+				worst_name = str(key)
+				worst_pawn = pawn.label()
+	if not worst_name.is_empty():
+		out.append("最缺 %s（%s %d%%）" % [
+			Loc.def_label(worst_name, db), worst_pawn, _pct(worst_value)])
 	for subject in _pawns:
 		var pawn := subject as Pawn
 		if pawn == null:
@@ -329,8 +404,44 @@ func _multi_lines() -> PackedStringArray:
 		out.append("%s　(%d,%d)　%s" % [
 			pawn.label(), pawn.cell.x, pawn.cell.y,
 			_state_name(pawn.behavior_state)])
-	out.append("右键：全部前往 / 交互")
+	out.append("右键前往　命令待命")
 	return out
+
+
+func _any_hold() -> bool:
+	for subject in _pawns:
+		var pawn := subject as Pawn
+		if pawn != null and pawn.command_hold:
+			return true
+	return false
+
+
+func _avg_mood() -> float:
+	var total := 0.0
+	var count := 0
+	for subject in _pawns:
+		var pawn := subject as Pawn
+		if pawn == null:
+			continue
+		total += pawn.mood
+		count += 1
+	return total / maxf(1.0, float(count))
+
+
+func _need_value(pawn: Pawn, need_name: String) -> float:
+	var entry: Dictionary = pawn.needs.get(need_name, {})
+	return clampf(float(entry.get("value", 1.0)), 0.0, 1.0)
+
+
+func _pct(value: float) -> int:
+	return int(round(clampf(value, 0.0, 1.0) * 100.0))
+
+
+func _refresh_cmd_button() -> void:
+	if _cmd_btn == null:
+		return
+	_cmd_btn.text = "解除命令" if _any_hold() else "命令"
+	_cmd_btn.disabled = _pawns.is_empty()
 
 
 func _focus_title() -> String:
@@ -574,7 +685,7 @@ func close_dimension() -> bool:
 
 ## 维度按钮行的上沿。_layout 与 _layout_popup 必须用同一个式，否则弹框会压住按钮行。
 func _row_top() -> float:
-	return size.y - bottom_inset - SUMMARY_H - BTN_GAP - BTN_H
+	return size.y - bottom_inset - _summary_h() - BTN_GAP - BTN_H
 
 
 ## 设置底部留白并立即重排（按钮条高度变化时调用）。

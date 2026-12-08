@@ -44,6 +44,12 @@ var use_elapsed: float = 0.0
 ## true = 已到站正在使用；false = 还在路上
 var use_active: bool = false
 
+# 命令层：玩家按住「命令」后待命。屏蔽自维持与建造自动派活，只做玩家显式任务。
+## true = 待命中（原地不动、朝正面、不再自己找活）
+var command_hold: bool = false
+## 最近一次通过服从判定并放行的任务，用于「接到新任务时再判一次」
+var command_task: String = ""
+
 # 语音层（哔哔啵啵）：旧字段留作回退；新链路在 create() 时按性别基础 + 随机范围固化一次
 var voice_id: String = "lumo"
 var voice_detune: float = 0.0

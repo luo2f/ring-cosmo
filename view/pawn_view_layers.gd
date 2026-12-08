@@ -36,6 +36,8 @@ var status_label: Label = null
 var current_state: String = "idle"
 var facing: Vector2 = Vector2.DOWN
 var lock_facing: bool = false
+## 玩家「命令」待命：头顶画一个琥珀色菱形，区别于闲置
+var show_hold: bool = false
 
 @export var style: String = DEFAULT_STYLE
 var _cfg: Dictionary = {}
@@ -323,6 +325,21 @@ func _draw() -> void:
 		if not _requirement_met(req):
 			continue
 		_draw_part(str(part.get("shape", "")), part, ctx)
+	if show_hold:
+		# 前面套了缩放与镜像矩阵，标记要按屏幕尺度画，先还原
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		_draw_hold_mark()
+
+
+## 待命标记：头顶一个琥珀色菱形，和选中环（青）分开，一眼看出在等指派
+func _draw_hold_mark() -> void:
+	var c := Vector2(CELL_CENTER.x, CELL_CENTER.y - 24.0)
+	var pts := PackedVector2Array([
+		c + Vector2(0.0, -4.5), c + Vector2(4.5, 0.0),
+		c + Vector2(0.0, 4.5), c + Vector2(-4.5, 0.0)])
+	draw_colored_polygon(pts, Color(0.98, 0.82, 0.36, 0.95))
+	pts.append(pts[0])
+	draw_polyline(pts, Color(0.10, 0.09, 0.06, 0.90), 1.0)
 
 
 func _requirement_met(req: String) -> bool:

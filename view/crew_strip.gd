@@ -131,6 +131,9 @@ static func status_text(pawn: Pawn) -> String:
 		return "交互中"
 	if pawn.current_task == "move":
 		return "赶路中"
+	# 待命优先于「闲置」：玩家看得出这个人是在等指派，不是没事干
+	if pawn.command_hold:
+		return "待命"
 	if pawn.use_active:
 		return "工作中"
 	return "闲置"

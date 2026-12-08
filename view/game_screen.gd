@@ -458,6 +458,7 @@ func _build_views() -> void:
 	info_panel.position = Vector2(24.0, 240.0)
 	info_panel.size = Vector2(380.0, 646.0)
 	info_panel.setup(db, grid)
+	info_panel.command_pressed.connect(_on_command_pressed)
 
 	# 选择器最后挂，保证选框和选中环画在船体/人物之上
 	select_view = SelectView.new()
@@ -908,6 +909,15 @@ func _step_pawns() -> void:
 				pawn.current_task = ""
 		# 排队工作：先给上一项收尾，再从队列取下一项派下去（玩家指令优先于自维持）
 		_tick_queued_work(pawn)
+		# 待命中：只做玩家显式任务；接到新任务时再过一次服从判定，失败就解除待命。
+		# 自维持（吃、睡、吸氧）在此完全屏蔽 —— 这是「命令」与「取消工作」的区别。
+		if pawn.command_hold:
+			if not pawn.current_task.is_empty() and pawn.command_task != pawn.current_task:
+				if _request_command(pawn):
+					pawn.command_task = pawn.current_task
+				else:
+					_apply_command_hold(pawn, false)
+			continue
 		# 空闲就自己看看缺什么，缺就去找设施（玩家调令优先，此时 current_task 不空）
 		if pawn.current_task.is_empty() and pawn.use_def.is_empty():
 			_try_self_serve(pawn, occupied)
@@ -1120,6 +1130,9 @@ func _pick_builder(job: Dictionary) -> Pawn:
 		if pawn == null:
 			continue
 		if not build_queue.job_of(pawn).is_empty():
+			continue
+		# 待命中的人不接自动派活，等玩家自己派
+		if pawn.command_hold:
 			continue
 		var priority := pawn.work_priority("WorkConstruct")
 		if priority == WorkSettings.OFF:
@@ -1612,6 +1625,94 @@ func _order_or_queue_interact(cell: Vector2i, label: String, queued: bool) -> vo
 			"前往 " + label)
 	if message_log != null:
 		message_log.push("已排队前往 %s" % label, MessageLog.KIND_INFO)
+
+
+## 「命令」按钮：全员未待命 → 下令；全员已待命 → 解除；混合 → 只给未待命的人下令。
+## 有芯片的人跳过判定；无芯片的人在命令时判一次，接到任务时再判一次。
+func _on_command_pressed() -> void:
+	if select_view == null or select_view.selected_pawns.is_empty():
+		return
+	var targets: Array[Pawn] = []
+	var all_hold := true
+	for subject in select_view.selected_pawns:
+		var pawn := subject as Pawn
+		if pawn == null:
+			continue
+		targets.append(pawn)
+		if not pawn.command_hold:
+			all_hold = false
+	if targets.is_empty():
+		return
+	var hold := not all_hold
+	var accepted := 0
+	var refused := 0
+	for pawn in targets:
+		if not hold:
+			_apply_command_hold(pawn, false)
+		elif _request_command(pawn):
+			_apply_command_hold(pawn, true)
+			accepted += 1
+		else:
+			refused += 1
+	if message_log != null:
+		if hold:
+			message_log.push("命令 %d 人待命%s" % [accepted,
+				"" if refused == 0 else "，%d 人拒绝" % refused],
+				MessageLog.KIND_INFO if refused == 0 else MessageLog.KIND_WARN)
+		else:
+			message_log.push("解除 %d 人的待命" % targets.size(), MessageLog.KIND_INFO)
+	if info_panel != null:
+		info_panel.refresh(select_view.selected_pawns, select_view.focus)
+
+
+## 服从判定：芯片直令无条件服从；无芯片按信任 / 心情 / 合理性算服从分，reject 即拒绝。
+## 拒绝理由由 Permission 给出中文，直接进消息条，玩家能看出为什么。
+func _request_command(pawn: Pawn) -> bool:
+	if pawn == null:
+		return false
+	if pawn.grants_command:
+		return true
+	var verdict := Permission.evaluate(pawn, db, "command", 0.5)
+	if str(verdict.get("verdict", "reject")) == "reject":
+		if message_log != null:
+			message_log.push("%s 拒绝命令：%s" % [pawn.label(), str(verdict.get("reason", ""))],
+				MessageLog.KIND_WARN)
+		return false
+	return true
+
+
+## 进入待命：收掉自动行为、建造指派与路径，锁朝向正面；解除时把这些开关放回去。
+func _apply_command_hold(pawn: Pawn, on: bool) -> void:
+	if pawn == null:
+		return
+	pawn.command_hold = on
+	pawn.command_task = ""
+	var view := pawn_views.get(pawn) as PawnViewLayers
+	if view != null:
+		view.lock_facing = on
+		view.show_hold = on
+		if on:
+			view.facing = Vector2.DOWN
+	if not on:
+		return
+	NeedSeeker.release(pawn)
+	IdleBehavior.stop(pawn)
+	pawn.path.clear()
+	pawn.current_task = ""
+	pawn.scheduled_sleep = false
+	pawn.idle_kind = ""
+	pawn.speed_scale = 1.0
+	pawn.behavior_state = "idle"
+	if build_queue == null:
+		return
+	var job := build_queue.job_of(pawn)
+	if job.is_empty():
+		return
+	job["assigned"] = null
+	job["forced"] = false
+	job["state"] = BuildQueue.STATE_WAITING
+	if build_queue_panel != null:
+		build_queue_panel.refresh(build_queue.jobs, db, build_queue.paused)
 
 
 ## 取消选中乘员的当前工作：清 Pawn 状态 + 释放建造任务 + 取消排队项。

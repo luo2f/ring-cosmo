@@ -211,15 +211,85 @@ func _issue_order(pos: Vector2, screen_pos: Vector2) -> void:
 	elif target_pawn != null and not selected_pawns.has(target_pawn):
 		context_requested.emit(target_pawn.cell, "pawn", target_pawn.def_name, screen_pos)
 	else:
-		for subject in selected_pawns:
-			var pawn := subject as Pawn
-			var path := nav.get_path(pawn.cell, cell)
-			if path.is_empty() and pawn.cell != cell:
-				continue
-			pawn.path = path
-			pawn.current_task = "move"
-			pawn.behavior_state = "move"
+		_move_selected_to(cell, "move")
 	_emit()
+
+
+## 多人移动：一人一格，按各人当前位置就近分配，避免全员叠进同一格。
+## 目标格周围取不到可站格（全被墙/设施占住）时退回「都指向目标格」，由寻路决定停哪。
+func _move_selected_to(target_cell: Vector2i, task: String) -> void:
+	var movers: Array[Pawn] = []
+	for subject in selected_pawns:
+		var pawn := subject as Pawn
+		if pawn != null:
+			movers.append(pawn)
+	if movers.is_empty():
+		return
+	var spots := _spots_around(target_cell, movers.size())
+	if spots.is_empty():
+		for pawn in movers:
+			_walk_to(pawn, target_cell, task)
+		return
+	var taken := {}
+	for pawn in movers:
+		var best := -1
+		var best_dist := 1 << 30
+		for i in range(spots.size()):
+			if taken.has(i):
+				continue
+			var d := absi(spots[i].x - pawn.cell.x) + absi(spots[i].y - pawn.cell.y)
+			if d < best_dist:
+				best_dist = d
+				best = i
+		if best < 0:
+			continue
+		taken[best] = true
+		_walk_to(pawn, spots[best], task)
+
+
+func _walk_to(pawn: Pawn, cell: Vector2i, task: String) -> void:
+	var path := nav.get_path(pawn.cell, cell)
+	if path.is_empty() and pawn.cell != cell:
+		return
+	pawn.path = path
+	pawn.current_task = task
+	pawn.behavior_state = "move"
+
+
+## 目标格周围的可站格，按到目标中心的曼哈顿距离由近到远。
+## 逐圈扩大重扫，够数即停；设施按 footprint 取外圈，不把人塞进设备占地。
+func _spots_around(target_cell: Vector2i, count: int) -> Array[Vector2i]:
+	var spots: Array[Vector2i] = []
+	if grid == null or count <= 0:
+		return spots
+	var footprint := Vector2i.ONE
+	if not grid.structure_name_at(target_cell).is_empty():
+		footprint = grid.get_cell(target_cell).get("structure_size", Vector2i.ONE)
+	var radius := 0
+	while spots.size() < count and radius <= 8:
+		var cands: Array[Vector2i] = []
+		for y in range(-radius, footprint.y + radius):
+			for x in range(-radius, footprint.x + radius):
+				var c := target_cell + Vector2i(x, y)
+				if not grid.in_bounds(c) or not grid.is_walkable(c):
+					continue
+				cands.append(c)
+		cands.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+			return _spot_cost(a, target_cell, footprint) < _spot_cost(b, target_cell, footprint))
+		for c in cands:
+			if spots.size() >= count:
+				break
+			if not spots.has(c):
+				spots.append(c)
+		radius += 1
+	return spots
+
+
+func _spot_cost(cell: Vector2i, target_cell: Vector2i, footprint: Vector2i) -> int:
+	var cx := float(target_cell.x) + float(footprint.x) * 0.5
+	var cy := float(target_cell.y) + float(footprint.y) * 0.5
+	return int(absf(float(cell.x) + 0.5 - cx) + absf(float(cell.y) + 0.5 - cy))
+
 
 
 ## 外部（上下文菜单）调用：去使用某设施（走到旁边 → 到站自动开始使用）。
@@ -231,14 +301,28 @@ func order_use(target_cell: Vector2i, def_name: String) -> void:
 
 
 func order_interact(target_cell: Vector2i, label: String) -> void:
+	_move_selected_to(target_cell, "interact:" + label)
+
+
+## 命令待命：停止一切自动行为，原地朝正面，只做玩家显式派下的任务。
+## 建造任务的释放由 game_screen 侧做（队列持有 job），此处只清 Pawn 自身状态。
+func set_command_hold(on: bool) -> void:
 	for subject in selected_pawns:
 		var pawn := subject as Pawn
-		var spot := NeedSeeker.nearest_adjacent(grid, pawn.cell, target_cell)
-		if spot.x < 0:
+		if pawn == null:
 			continue
-		pawn.path = nav.get_path(pawn.cell, spot)
-		pawn.current_task = "interact:" + label
-		pawn.behavior_state = "move"
+		pawn.command_hold = on
+		pawn.command_task = ""
+		if not on:
+			continue
+		NeedSeeker.release(pawn)
+		pawn.path.clear()
+		pawn.current_task = ""
+		pawn.scheduled_sleep = false
+		pawn.idle_kind = ""
+		pawn.speed_scale = 1.0
+		pawn.behavior_state = "idle"
+	_emit()
 
 
 ## 取消选中乘员当前工作：清任务/路径/设施使用/作息/闲置，回 idle。

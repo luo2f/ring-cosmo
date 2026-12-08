@@ -5,6 +5,8 @@
 ## 可选 --probe：截图前打印相机与选中状态（验证选中 / 居中是否生效）。
 ## 可选 --key Tab：截图前按一次该键（验证快捷键链路）。
 ## 可选 --move x,y：截图前把鼠标注入到该窗口坐标并停留（验证悬停提示）。
+## 可选 --drag x1,y1,x2,y2：按住左键拖过这条线再松开（验证框选）。
+## 可选 --rclick x,y：在该窗口坐标点一次右键（验证批量下令）。
 ## 不给 --shot 时本节点不做任何事（可以安全挂成 autoload）。
 extends Node
 
@@ -14,7 +16,11 @@ func _ready() -> void:
 	var shot_path := ""
 	var tab := ""
 	var click := Vector2(-1.0, -1.0)
+	var click2 := Vector2(-1.0, -1.0)
 	var move := Vector2(-1.0, -1.0)
+	var rclick := Vector2(-1.0, -1.0)
+	var drag_from := Vector2(-1.0, -1.0)
+	var drag_to := Vector2(-1.0, -1.0)
 	var probe := false
 	var key_name := ""
 	var delay := 1.5
@@ -31,6 +37,19 @@ func _ready() -> void:
 			var parts := String(args[i + 1]).split(",")
 			if parts.size() == 2:
 				click = Vector2(float(parts[0]), float(parts[1]))
+		elif args[i] == "--click2" and i + 1 < args.size():
+			var parts2 := String(args[i + 1]).split(",")
+			if parts2.size() == 2:
+				click2 = Vector2(float(parts2[0]), float(parts2[1]))
+		elif args[i] == "--rclick" and i + 1 < args.size():
+			var rp := String(args[i + 1]).split(",")
+			if rp.size() == 2:
+				rclick = Vector2(float(rp[0]), float(rp[1]))
+		elif args[i] == "--drag" and i + 1 < args.size():
+			var dp := String(args[i + 1]).split(",")
+			if dp.size() == 4:
+				drag_from = Vector2(float(dp[0]), float(dp[1]))
+				drag_to = Vector2(float(dp[2]), float(dp[3]))
 		elif args[i] == "--move" and i + 1 < args.size():
 			var mp := String(args[i + 1]).split(",")
 			if mp.size() == 2:
@@ -48,6 +67,41 @@ func _ready() -> void:
 			scene.call("_apply_tab", tab)
 		else:
 			print("[Shot] 未找到 _apply_tab：", scene)
+	if drag_from.x >= 0.0:
+		await get_tree().create_timer(0.3).timeout
+		var down := InputEventMouseButton.new()
+		down.button_index = MOUSE_BUTTON_LEFT
+		down.pressed = true
+		down.position = drag_from
+		down.global_position = drag_from
+		Input.parse_input_event(down)
+		await get_tree().process_frame
+		var steps := 6
+		for i in range(1, steps + 1):
+			var p := drag_from.lerp(drag_to, float(i) / float(steps))
+			var mm := InputEventMouseMotion.new()
+			mm.position = p
+			mm.global_position = p
+			mm.relative = Vector2(2.0, 2.0)
+			Input.parse_input_event(mm)
+			await get_tree().process_frame
+		var up := InputEventMouseButton.new()
+		up.button_index = MOUSE_BUTTON_LEFT
+		up.pressed = false
+		up.position = drag_to
+		up.global_position = drag_to
+		Input.parse_input_event(up)
+		await get_tree().process_frame
+	if rclick.x >= 0.0:
+		await get_tree().create_timer(0.3).timeout
+		for pressed in [true, false]:
+			var rev := InputEventMouseButton.new()
+			rev.button_index = MOUSE_BUTTON_RIGHT
+			rev.pressed = pressed
+			rev.position = rclick
+			rev.global_position = rclick
+			Input.parse_input_event(rev)
+			await get_tree().process_frame
 	if click.x >= 0.0:
 		await get_tree().create_timer(0.3).timeout
 		for pressed in [true, false]:
@@ -57,6 +111,16 @@ func _ready() -> void:
 			ev.position = click
 			ev.global_position = click
 			Input.parse_input_event(ev)
+			await get_tree().process_frame
+	if click2.x >= 0.0:
+		await get_tree().create_timer(0.6).timeout
+		for pressed in [true, false]:
+			var ev2 := InputEventMouseButton.new()
+			ev2.button_index = MOUSE_BUTTON_LEFT
+			ev2.pressed = pressed
+			ev2.position = click2
+			ev2.global_position = click2
+			Input.parse_input_event(ev2)
 			await get_tree().process_frame
 	if move.x >= 0.0:
 		await get_tree().create_timer(0.2).timeout
@@ -81,6 +145,7 @@ func _ready() -> void:
 				await get_tree().process_frame
 		else:
 			print("[Shot] 无法识别的键：", key_name)
+	await get_tree().create_timer(delay).timeout
 	if probe:
 		await get_tree().process_frame
 		var scene := get_tree().current_scene
@@ -91,6 +156,26 @@ func _ready() -> void:
 				print("[Probe] camera=", cam.position, " follow=", cam.follow_position)
 			if sel != null:
 				print("[Probe] selected=", sel.selected_pawns.size(), " focus=", sel.focus)
+				for subject in sel.selected_pawns:
+					var p = subject
+					if p != null:
+						var goal := Vector2i(-1, -1)
+						if p.path.size() > 0:
+							goal = p.path[p.path.size() - 1]
+						print("[Probe]   pawn=", p.label(), " cell=", p.cell,
+							" hold=", p.command_hold, " path=", p.path.size(),
+							" goal=", goal, " task=", p.current_task)
+			var ip = scene.get("info_panel")
+			if ip != null:
+				var t = ip.get("_title")
+				var b = ip.get("_body")
+				var cb = ip.get("_cmd_btn")
+				if t != null:
+					print("[Probe] info_title=", t.text)
+				if b != null:
+					print("[Probe] info_body=", str(b.text).replace("\n", " / "))
+				if cb != null:
+					print("[Probe] cmd_btn=", cb.text, " rect=", cb.get_global_rect())
 			var cp = scene.get("crew_panel")
 			if cp != null:
 				print("[Probe] crew_panel=", cp.position, " size=", cp.size,
