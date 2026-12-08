@@ -1,6 +1,6 @@
 ## Ring Cosmo · 选中信息面板（摘要 → 维度按钮 → 维度详情弹框）
 ## 自下而上三段：左下摘要面板、其上的维度按钮行、按钮上方弹出的详情框。
-## 摘要面板右侧另有 ActionBar（正方形动作按钮），底边与摘要面板对齐，命令在里面。
+## 摘要面板右侧另有 ActionBar（正方形动作按钮），顶边与摘要面板顶边齐平，命令在里面。
 ## 只有「单选一个 Pawn」出维度按钮；设施/墙/多选只出摘要与动作条；无选中整体隐藏。
 ## 主面板 mouse_filter = STOP：点面板本身不掉选中（穿透到世界会被判成点空地）。
 ## 数据全部现取现算，不做缓存；每 0.25 秒按当前选中重算一次文本。
@@ -47,6 +47,9 @@ var grid: FrameGrid = null
 
 ## 底部留白：面板底边 = 屏幕高 - bottom_inset。给左下角按钮条让位。
 var bottom_inset: float = 0.0
+## 目标留白：页签面板打开时整个状态栏抬到面板上边缘之上
+var _want_inset: float = 0.0
+var _inset_tween: Tween = null
 
 var _panel: Panel = null
 var _title: Label = null
@@ -201,9 +204,9 @@ func _layout() -> void:
 	var row_top := _row_top()
 	_btn_row.position = Vector2(0, row_top)
 	_btn_row.size = Vector2(PANEL_W, BTN_H)
-	# 动作按钮条贴面板右侧、底边与面板底边齐平
+	# 动作按钮条贴面板右侧，顶边与摘要面板顶边齐平：面板长高时按钮跟着上移
 	if _action_bar != null:
-		_action_bar.position = Vector2(PANEL_W + ACTION_GAP, h - _action_bar.size.y)
+		_action_bar.position = Vector2(PANEL_W + ACTION_GAP, summary_top)
 
 
 ## 摘要高度随文本行数变化：多选时人数多，面板向上长，不吃掉上面的画面。
@@ -687,11 +690,41 @@ func _row_top() -> float:
 	return size.y - bottom_inset - _summary_h() - BTN_GAP - BTN_H
 
 
-## 设置底部留白并立即重排（按钮条高度变化时调用）。
+## 设置底部留白。可见时用 160ms 上滑到新位（页签面板打开时抬到面板上沿之上），
+## 不可见时直接落位，避免面板还没出来就先播动画。
 func set_bottom_inset(value: float) -> void:
-	bottom_inset = value
+	_want_inset = value
+	if not visible or not is_inside_tree():
+		_apply_inset(value)
+		return
+	if is_equal_approx(value, bottom_inset):
+		return
+	_tween_inset(bottom_inset, value)
+
+
+## 弹出：与 ActionBar / 页签面板同一段动效，从下方 24px 处向上滑到位
+func slide_in_from_below() -> void:
+	_apply_inset(_want_inset + 24.0)
+	_tween_inset(_want_inset + 24.0, _want_inset)
+
+
+func _tween_inset(from: float, to: float) -> void:
+	_kill_inset_tween()
+	_inset_tween = create_tween()
+	_inset_tween.tween_method(_apply_inset, from, to, 0.16)\
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+func _apply_inset(v: float) -> void:
+	bottom_inset = v
 	_layout()
 	_layout_popup()
+
+
+func _kill_inset_tween() -> void:
+	if _inset_tween != null and _inset_tween.is_valid():
+		_inset_tween.kill()
+	_inset_tween = null
 
 
 func _close_popup() -> void:

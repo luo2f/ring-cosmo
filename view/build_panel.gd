@@ -13,19 +13,21 @@ signal command_picked(command: String)
 ## 分类切换后卡片条宽度/分类网格高度会变，外部据此重贴底栏
 signal layout_changed
 
-# 左侧分类网格
-const CAT_COLS := 2
-const CAT_BTN_W := 64.0
-const CAT_BTN_H := 26.0
+# 左侧分类网格：4 列图标格（上图形下字），版式对齐 P0-3 名册
+const CAT_COLS := 4
+const CAT_BTN_W := 44.0
+const CAT_BTN_H := 46.0
 const CAT_GAP := 2.0
-const CAT_PAD := 4.0
-const CAT_OFFSET_X := 6.0
+const CAT_PAD := 6.0
+const CAT_OFFSET_X := 24.0
+const CAT_ICON := 18.0
 
 # 底栏上方设施卡条
-const CARD_W := 68.0
-const CARD_H := 62.0
+const CARD_W := 64.0
+const CARD_H := 66.0
 const CARD_GAP := 4.0
 const CARD_PAD := 5.0
+const CARD_ICON := 30.0
 ## 常驻命令卡：不管切到哪个分类都在卡条最左边（照 RimWorld 每页都有的取消/拆除）
 const COMMANDS: Array = [
 	["cancel", "取消", "cancel"],
@@ -35,33 +37,40 @@ const COMMAND_COUNT := 2
 
 const COLOR_BG := Color(0.055, 0.075, 0.105, 0.98)
 const COLOR_BORDER := Color(0.28, 0.38, 0.50, 1.0)
-const COLOR_NORMAL := Color(0.10, 0.14, 0.19, 1.0)
-const COLOR_HOVER := Color(0.16, 0.22, 0.30, 1.0)
+const COLOR_LINE := Color(0.20, 0.26, 0.33, 1.0)
+const COLOR_NORMAL := Color(0.09, 0.13, 0.19, 0.96)
+const COLOR_HOVER := Color(0.15, 0.21, 0.30, 0.98)
 const COLOR_ACTIVE := Color(0.46, 0.40, 0.12, 1.0)
 const COLOR_ACTIVE_TEXT := Color(1.0, 0.96, 0.72, 1.0)
-const COLOR_TEXT := Color(0.80, 0.88, 0.96, 1.0)
+const COLOR_TEXT := Color(0.84, 0.90, 0.97, 1.0)
+const COLOR_DIM := Color(0.58, 0.67, 0.78, 1.0)
 const COLOR_COST := Color(0.86, 0.76, 0.45, 1.0)
 
 var db: DefDatabase = null
 var picked: String = ""
 ## 底栏上沿 y（由 game_screen._layout_ui 注入），面板贴着它向上生长
 var bar_top: float = 0.0
+## 通用悬停说明：由 game_screen 建一份，名册 / 工作栏 / 建筑栏共用
+var tooltip: UiTooltip = null
 
 var _cat_panel: Panel = null
 var _card_panel: Panel = null
-var _tooltip: PanelContainer = null
-var _tip_title: Label = null
-var _tip_work: Label = null
-var _tip_body: Label = null
 var _buttons: Dictionary = {}     # def_name -> Button
 var _command_buttons: Dictionary = {}  # command key -> Button
 var _tab_buttons: Dictionary = {} # category defName -> Button
+var _tab_glyphs: Dictionary = {}  # category defName -> Icon
+var _tab_labels: Dictionary = {}  # category defName -> Label
 var _cat_of: Dictionary = {}      # def_name -> category defName
 var _cats: Array = []             # 有设施的分类，按 order 升序
 var _rows_of: Dictionary = {}     # category -> def_name 数组（按 uiOrder）
 var _selected_cat := ""
 var _hovered: String = ""
+## 当前悬停目标：cat:X / cmd:X / def:X，用来判定是否需要重设说明
+var _hover_at := ""
+## 最近一次鼠标位置（事件坐标）：注入测试下 get_global_mouse_position 不随事件更新
 var _mouse_pos := Vector2.ZERO
+## 滑入偏移：弹出时从 +24 回到 0，两块面板一起向上走
+var _slide := 0.0
 
 
 # ---------- 设施图标（自绘几何占位，项目无美术资源） ----------
@@ -172,8 +181,9 @@ const CAT_GLYPH: Dictionary = {
 }
 
 
-func setup(database: DefDatabase) -> void:
+func setup(database: DefDatabase, tip: UiTooltip = null) -> void:
 	db = database
+	tooltip = tip
 	_build()
 	visible = false
 
@@ -206,7 +216,6 @@ func _build() -> void:
 
 	_build_commands()
 	_build_tabs()
-	_build_tooltip()
 	_select_category(_cats[0] if not _cats.is_empty() else "")
 
 
@@ -215,7 +224,6 @@ func _panel_style() -> StyleBoxFlat:
 	style.bg_color = COLOR_BG
 	style.border_color = COLOR_BORDER
 	style.set_border_width_all(1)
-	style.set_corner_radius_all(3)
 	return style
 
 
@@ -256,25 +264,36 @@ func _build_tabs() -> void:
 		var button := Button.new()
 		button.toggle_mode = true
 		button.focus_mode = Control.FOCUS_NONE
-		button.text = Loc.def_label(cat_name, db)
-		button.add_theme_font_size_override("font_size", 13)
-		button.add_theme_color_override("font_color", COLOR_TEXT)
-		button.add_theme_color_override("font_pressed_color", COLOR_ACTIVE_TEXT)
-		button.add_theme_color_override("font_hover_color", COLOR_ACTIVE_TEXT)
-		button.add_theme_stylebox_override("normal", _cat_style("normal"))
-		button.add_theme_stylebox_override("hover", _cat_style("hover"))
-		button.add_theme_stylebox_override("pressed", _cat_style("pressed"))
-		button.add_theme_stylebox_override("hover_pressed", _cat_style("pressed"))
+		button.text = ""
+		for state in ["normal", "hover", "pressed", "hover_pressed"]:
+			button.add_theme_stylebox_override(state, _cat_style("pressed" if state.contains("pressed") else state))
 		button.pressed.connect(_select_category.bind(cat_name))
+
+		var glyph := Icon.new(str(CAT_GLYPH.get(cat_name, "dot")), COLOR_DIM)
+		glyph.position = Vector2((CAT_BTN_W - CAT_ICON) * 0.5, 4.0)
+		glyph.size = Vector2(CAT_ICON, CAT_ICON)
+		button.add_child(glyph)
+
+		var label := Label.new()
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		label.text = Loc.def_label(cat_name, db)
+		label.position = Vector2(1.0, 24.0)
+		label.size = Vector2(CAT_BTN_W - 2.0, 14.0)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.add_theme_font_size_override("font_size", 11)
+		label.add_theme_color_override("font_color", COLOR_DIM)
+		button.add_child(label)
+
 		_cat_panel.add_child(button)
 		_tab_buttons[cat_name] = button
+		_tab_glyphs[cat_name] = glyph
+		_tab_labels[cat_name] = label
 
 
 func _cat_style(state: String) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
-	style.set_corner_radius_all(2)
 	style.set_border_width_all(1)
-	style.set_content_margin_all(1)
+	style.set_content_margin_all(0)
 	match state:
 		"normal":
 			style.bg_color = COLOR_NORMAL
@@ -302,13 +321,93 @@ func _select_category(cat_name: String) -> void:
 		var tab := _tab_buttons[key] as Button
 		if tab != null:
 			tab.button_pressed = str(key) == cat_name
+		var on := str(key) == cat_name
+		var glyph := _tab_glyphs.get(key) as Icon
+		if glyph != null:
+			glyph.tint = COLOR_ACTIVE_TEXT if on else COLOR_DIM
+			glyph.queue_redraw()
+		var label := _tab_labels.get(key) as Label
+		if label != null:
+			label.add_theme_color_override("font_color", COLOR_ACTIVE_TEXT if on else COLOR_DIM)
 	_clear_hover()
 	_layout()
+
+
+## 悬停说明：每帧用最近一次鼠标事件坐标对一遍按钮矩形，不依赖 mouse_entered 的抖动。
+## key 形如 cat:X / def:X / cmd:X；换目标才重设，同一目标不重复刷。
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouse:
+		_mouse_pos = (event as InputEventMouse).position
+
+
+func _process(_delta: float) -> void:
+	if not visible:
+		_hover_at = ""
+		return
+	var p := _mouse_pos
+	var key := ""
+	for cat_name in _tab_buttons.keys():
+		var tab := _tab_buttons[cat_name] as Button
+		if tab != null and tab.visible and tab.get_global_rect().has_point(p):
+			key = "cat:%s" % str(cat_name)
+			break
+	if key.is_empty():
+		for cmd_key in _command_buttons.keys():
+			var cmd := _command_buttons[cmd_key] as Button
+			if cmd != null and cmd.visible and cmd.get_global_rect().has_point(p):
+				key = "cmd:%s" % str(cmd_key)
+				break
+	if key.is_empty():
+		for def_name in _buttons.keys():
+			var card := _buttons[def_name] as Button
+			if card != null and card.visible and card.get_global_rect().has_point(p):
+				key = "def:%s" % str(def_name)
+				break
+	if key == _hover_at:
+		return
+	_hover_at = key
+	if key.is_empty():
+		_clear_hover()
+	elif key.begins_with("cat:"):
+		_show_cat_tip(key.substr(4))
+	elif key.begins_with("cmd:"):
+		_show_cmd_tip(key.substr(4))
+	else:
+		_hovered = key.substr(4)
+		_fill_tooltip(_hovered)
+
+
+func _show_cat_tip(cat_name: String) -> void:
+	if tooltip == null:
+		return
+	_hovered = ""
+	var body := Loc.t("ui.glossary.category.%s.body" % cat_name, "")
+	tooltip.show_tip(Loc.def_label(cat_name, db), body, _mouse_pos)
+
+
+func _show_cmd_tip(cmd_key: String) -> void:
+	if tooltip == null:
+		return
+	_hovered = ""
+	var body := "取消当前建造或拆除。" if cmd_key == "cancel" else "进入拆除模式，点设施即拆。"
+	var title := "取消" if cmd_key == "cancel" else "拆除"
+	for entry in COMMANDS:
+		if str(entry[0]) == cmd_key:
+			title = str(entry[1])
+	tooltip.show_tip(title, body, _mouse_pos)
 
 
 ## 外部（_layout_ui）改了 bar_top 后重排；不 emit layout_changed，避免递归
 func relayout() -> void:
 	_layout()
+
+
+## 分类网格与卡条中较高的那块的高度，供左下状态栏让位
+func panel_height() -> float:
+	var rows := int(ceil(float(maxi(1, _cats.size())) / float(CAT_COLS)))
+	var cat_h := float(rows) * CAT_BTN_H + float(maxi(0, rows - 1)) * CAT_GAP + CAT_PAD * 2.0
+	var strip_h := CARD_H + CARD_PAD * 2.0
+	return maxf(cat_h, strip_h)
 
 
 ## 定位：分类网格贴左边、卡片条贴其右侧，两者底边都压在底栏上沿
@@ -318,7 +417,7 @@ func _layout() -> void:
 	var cat_h := float(rows) * CAT_BTN_H + float(rows - 1) * CAT_GAP + CAT_PAD * 2.0
 	var cat_w := float(CAT_COLS) * CAT_BTN_W + float(CAT_COLS - 1) * CAT_GAP + CAT_PAD * 2.0
 
-	_cat_panel.position = Vector2(CAT_OFFSET_X, bar_top - cat_h)
+	_cat_panel.position = Vector2(CAT_OFFSET_X, bar_top - cat_h + _slide)
 	_cat_panel.size = Vector2(cat_w, cat_h)
 	for i in range(_cats.size()):
 		var button := _tab_buttons.get(str(_cats[i])) as Button
@@ -335,7 +434,7 @@ func _layout() -> void:
 	var strip_h := CARD_H + CARD_PAD * 2.0
 	var strip_w := float(total) * CARD_W \
 		+ float(maxi(0, total - 1)) * CARD_GAP + CARD_PAD * 2.0
-	_card_panel.position = Vector2(CAT_OFFSET_X + cat_w + 6.0, bar_top - strip_h)
+	_card_panel.position = Vector2(CAT_OFFSET_X + cat_w + 6.0, bar_top - strip_h + _slide)
 	_card_panel.size = Vector2(strip_w, strip_h)
 
 	# 常驻命令卡固定在最左
@@ -364,19 +463,18 @@ func _build_commands() -> void:
 		for state in ["normal", "hover", "pressed", "hover_pressed"]:
 			button.add_theme_stylebox_override(state, _card_style(state))
 		button.pressed.connect(func() -> void: command_picked.emit(key))
-		button.tooltip_text = "取消当前建造/拆除（Esc）" if key == "cancel" else "进入拆除模式，点建筑即拆"
 
 		var tint := Color(0.80, 0.83, 0.88, 1.0) if key == "cancel" \
 			else Color(0.93, 0.53, 0.47, 1.0)
 		var glyph := Icon.new(str(entry[2]), tint)
-		glyph.position = Vector2((CARD_W - 34.0) * 0.5, 5.0)
-		glyph.size = Vector2(34.0, 34.0)
+		glyph.position = Vector2((CARD_W - CARD_ICON) * 0.5, 6.0)
+		glyph.size = Vector2(CARD_ICON, CARD_ICON)
 		button.add_child(glyph)
 
 		var label := Label.new()
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		label.text = str(entry[1])
-		label.position = Vector2(2.0, 41.0)
+		label.position = Vector2(2.0, 38.0)
 		label.size = Vector2(CARD_W - 4.0, 15.0)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.add_theme_font_size_override("font_size", 12)
@@ -401,20 +499,18 @@ func _add_item(def: RingDef) -> void:
 	for state in ["normal", "hover", "pressed", "hover_pressed"]:
 		button.add_theme_stylebox_override(state, _card_style(state))
 	button.pressed.connect(_on_item_pressed.bind(def_name))
-	button.mouse_entered.connect(_on_item_hover.bind(def_name))
-	button.mouse_exited.connect(_on_item_unhover.bind(def_name))
 
 	# 上：图标（居中）
 	var glyph := Icon.new(_item_glyph(def), COLOR_TEXT)
-	glyph.position = Vector2((CARD_W - 34.0) * 0.5, 5.0)
-	glyph.size = Vector2(34.0, 34.0)
+	glyph.position = Vector2((CARD_W - CARD_ICON) * 0.5, 6.0)
+	glyph.size = Vector2(CARD_ICON, CARD_ICON)
 	button.add_child(glyph)
 
 	# 下：名称（居中单行）
 	var name_label := Label.new()
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	name_label.text = Loc.def_label(def_name, db)
-	name_label.position = Vector2(2.0, 41.0)
+	name_label.position = Vector2(2.0, 38.0)
 	name_label.size = Vector2(CARD_W - 4.0, 15.0)
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_label.add_theme_font_size_override("font_size", 12)
@@ -427,7 +523,7 @@ func _add_item(def: RingDef) -> void:
 	var cost_label := Label.new()
 	cost_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cost_label.text = _cost_text(def)
-	cost_label.position = Vector2(2.0, 54.0)
+	cost_label.position = Vector2(2.0, 53.0)
 	cost_label.size = Vector2(CARD_W - 4.0, 12.0)
 	cost_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cost_label.add_theme_font_size_override("font_size", 10)
@@ -443,7 +539,6 @@ func _add_item(def: RingDef) -> void:
 
 func _card_style(state: String) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
-	style.set_corner_radius_all(2)
 	style.set_border_width_all(1)
 	style.set_content_margin_all(0)
 	match state:
@@ -482,57 +577,6 @@ func _cost_text(def: RingDef) -> String:
 	return " ".join(parts)
 
 
-func _build_tooltip() -> void:
-	_tooltip = PanelContainer.new()
-	_tooltip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_tooltip.visible = false
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.02, 0.03, 0.05, 0.97)
-	style.border_color = COLOR_BORDER
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(4)
-	style.set_content_margin_all(10)
-	_tooltip.add_theme_stylebox_override("panel", style)
-
-	var box := VBoxContainer.new()
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_theme_constant_override("separation", 3)
-	_tooltip.add_child(box)
-
-	_tip_title = Label.new()
-	_tip_title.add_theme_font_size_override("font_size", 18)
-	_tip_title.add_theme_color_override("font_color", Color(0.95, 0.96, 0.99, 1.0))
-	box.add_child(_tip_title)
-
-	_tip_work = Label.new()
-	_tip_work.add_theme_font_size_override("font_size", 14)
-	_tip_work.add_theme_color_override("font_color", COLOR_COST)
-	box.add_child(_tip_work)
-
-	_tip_body = Label.new()
-	_tip_body.add_theme_font_size_override("font_size", 13)
-	_tip_body.add_theme_color_override("font_color", COLOR_TEXT)
-	box.add_child(_tip_body)
-
-	add_child(_tooltip)
-
-
-func _input(event: InputEvent) -> void:
-	if event is InputEventMouse:
-		_mouse_pos = (event as InputEventMouse).position
-
-
-func _process(_delta: float) -> void:
-	if not visible or _hovered.is_empty() or not _tooltip.visible:
-		return
-	var view := get_viewport_rect().size
-	var tip := _tooltip.get_combined_minimum_size()
-	var pos := _mouse_pos + Vector2(20.0, 20.0)
-	pos.x = clampf(pos.x, 4.0, view.x - tip.x - 4.0)
-	pos.y = clampf(pos.y, 4.0, view.y - tip.y - 4.0)
-	_tooltip.position = pos
-
-
 # ---------- 交互 ----------
 
 ## 外部（右键 / Esc 取消建造）同步清空选中，不触发 item_picked。
@@ -549,6 +593,16 @@ func open() -> void:
 func close() -> void:
 	visible = false
 	_clear_hover()
+
+
+## 弹出：两块面板从底栏下方 24px 处向上滑到位
+func slide_in() -> void:
+	_slide = 24.0
+	_layout()
+	var tw := create_tween()
+	tw.tween_method(func(v: float) -> void:
+		_slide = v
+		_layout(), 24.0, 0.0, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 func _set_picked(def_name: String) -> void:
@@ -568,32 +622,22 @@ func _on_item_pressed(def_name: String) -> void:
 	item_picked.emit(def_name)
 
 
-func _on_item_hover(def_name: String) -> void:
-	_hovered = def_name
-	_tooltip.visible = true
-	_fill_tooltip(def_name)
-
-
-func _on_item_unhover(def_name: String) -> void:
-	if _hovered == def_name:
-		_clear_hover()
-
-
 func _clear_hover() -> void:
 	_hovered = ""
-	if _tooltip != null:
-		_tooltip.visible = false
+	if tooltip != null:
+		tooltip.hide_tip()
 
 
 func _fill_tooltip(def_name: String) -> void:
-	if db == null:
+	if db == null or tooltip == null:
 		return
 	var def := db.get_def(def_name)
 	if def == null:
 		return
-	_tip_title.text = Loc.def_label(def_name, db)
-	_tip_work.text = "工作量 %d" % int(float(def.get_field("workAmount", 0.0)))
-	_tip_body.text = "\n".join(_detail_lines(def))
+	var lines := PackedStringArray()
+	lines.append("工作量 %d" % int(float(def.get_field("workAmount", 0.0))))
+	lines.append_array(_detail_lines(def))
+	tooltip.show_tip(Loc.def_label(def_name, db), "\n".join(lines), _mouse_pos)
 
 
 func _detail_lines(def: RingDef) -> PackedStringArray:

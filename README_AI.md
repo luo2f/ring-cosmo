@@ -198,13 +198,13 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `pipe_view.gd` | 管线覆盖层，默认隐藏，P 键切换；按邻接掩码取 `art/placeholders/pipe/<Def>/mask_N.png` |
 | `pawn_view_layers.gd` | 启用中的分层小人 `PawnViewLayers`：读 `assets/config/pawn/<style>.json`（默认 `default`）按 z 序分层绘制；鼠族原图（`art/placeholders/pawn_ratkin/` 431 张）+ Nals 式分层面部（眨眼/mood 情绪/状态映射五官形状），无四肢、双手两圆，west 全局镜像；sleep/nap 程序化姿态；位置平滑 |
 | `select_view.gd` | 选择与指令：点选（单位 > 设施 > 墙）、拖动框选、右键下令、选框与选中环；多人移动走 `_move_selected_to`，一人一格就近分配（`_spots_around` 逐圈扩、按曼哈顿距离排序）；`set_command_hold` 收掉自动行为并锁原地；只发 `selection_changed`，文字汇报归 `info_panel.gd`；建造期 `enabled=false` 让位；抬起事件仅在收到过按下时才结算，免得「UI 上按下、世界里松开」清掉选中 |
-| `info_panel.gd` | 左下选中信息面板：自下而上为摘要面板、六维按钮行（仅单选出）、按钮上方的详情弹框；摘要面板右侧挂 `ActionBar`（底边与面板齐平），命令是其中第 1 个动作；多选摘要给人数 / 平均心情 / 最缺需求 / 名单，有人待命时改为逐人睡眠·饮食·健康·装备；摘要高度随行数自适应；主面板与弹框 `mouse_filter=STOP`，点它不掉选中 |
+| `info_panel.gd` | 左下选中信息面板：自下而上为摘要面板、六维按钮行（仅单选出）、按钮上方的详情弹框；摘要面板右侧挂 `ActionBar`（**顶边与面板顶边齐平**，面板长高时跟着上移），命令是其中第 1 个动作；页签面板打开时整块状态栏抬到该面板上沿之上（`set_bottom_inset` 走 160ms 上滑），关闭后落回底栏上沿；出现时自下向上滑入 24px；多选摘要给人数 / 平均心情 / 最缺需求 / 名单，有人待命时改为逐人睡眠·饮食·健康·装备；摘要高度随行数自适应；主面板与弹框 `mouse_filter=STOP`，点它不掉选中 |
 | `action_bar.gd` | 动作按钮条（`ActionBar`）：按优先级追加，第 1 个贴摘要面板，从左向右排满一行（`COLUMNS=4`）后向上换行；容器 `IGNORE` 不吃输入，命中交给内部按钮；`set_action_active()` 切激活态 |
 | `action_button.gd` | 正方形动作按钮（`ActionButton`）：56×56 自绘，图标 22px 在上、文字 12px 在下；`flag` 旗子 / `list` 列表两种图标；底框按「底色\|边框色」缓存 StyleBoxFlat；激活态转琥珀（命令待命中）；按下时 `pressed(action_id)` |
-| `build_panel.gd` | 建筑面板（Architect）：左侧 2 列文字分类网格（`BuildCategoryDef` 按 order）+ 底栏上方横排设施卡（上图下名，按 `uiOrder` 排），全部贴底栏上沿；**卡条最左两张常驻命令卡**「取消」「拆除」（`command_picked` 信号，任何分类下都在）；悬停弹信息小窗（名称/工作量/占地/功能/电力/质量/管线/通行/容量/造价）。根节点铺满视口但 `MOUSE_FILTER_IGNORE`，只有按钮吃点击 |
+| `build_panel.gd` | 建筑面板（Architect）：左侧 **4 列图标分类网格**（`BuildCategoryDef` 按 order，每格 44×46：18px 几何图标在上、11px 名称在下）+ 底栏上方横排设施卡（64×66，上图下名、底部造价，按 `uiOrder` 排），全部贴底栏上沿、分类网格左边线与状态栏同一条 x=24；**卡条最左两张常驻命令卡**「取消」「拆除」（`command_picked` 信号，任何分类下都在）；悬停说明统一走 `UiTooltip`（设施：名称/工作量/占地/功能/电力/质量/管线/通行/容量/造价；分类：`glossary` 一句释义），由 `_process` 按鼠标事件坐标探测，不挂 `mouse_entered`；`panel_height()` 供状态栏让位、`slide_in()` 做自下向上弹出。根节点铺满视口但 `MOUSE_FILTER_IGNORE`，只有按钮吃点击 |
 | `build_ghost.gd` | 建造预览：按形状逐格画半透明块，可建绿/不可建红；Q/E 旋转（凹形一起转）、左键入队列、右键或 Esc 取消。另有**拆除模式**（`select_demolish()`）：单格红框、`has_removable` 判命中、左键 emit `demolish_requested` |
 | `build_queue_panel.gd` | 建造队列面板：右侧列出任务名称、坐标、状态（待派工/前往中/施工中）与进度百分比 |
-| `work_panel.gd` | 工作优先级面板（RimWorld 图4 式）：列头=工种、行=乘员、绿勾/红叉；「精细」按钮切 0–4 模式，左键 +1 / 右键 −1；自绘格子 + `_gui_input` 命中，与勾选模式共用 `WorkSettings` |
+| `work_panel.gd` | 工作优先级面板（RimWorld 图4 式，版式对齐 `crew_panel`）：列头=工种（上 16px 几何图标、下竖排两字，列宽 36）、行=乘员（行高 56）；标题 17px + 1px 分隔线、隔行叠白、行间 1px 线、悬停整行高亮；「精细」按钮切 0–4 模式，左键 +1 / 右键 −1；悬停 0.30 秒出说明（列头：工种释义；格：释义 + 当前优先级），文案取自 `lang/glossary.json`；自绘格子 + `_gui_input` 命中，与勾选模式共用 `WorkSettings` |
 | `crew_panel.gd` | 人员页签名册：竖排一行一人，行内左→右为头像 / 名字 / 性别 / 种族 / 芯片 / 工作 / 心情 / 健康；点行 emit `pawn_clicked` 并居中镜头；自绘 + `_gui_input`，不建行节点。悬停 0.30 秒出说明：表头给字段释义、行内给当前值释义，文案取自 `lang/glossary.json`，缺键回退字段释义 |
 | `pawn_portrait.gd` | 名册头像槽（`PawnPortrait`）：槽 56×56、头部本体 40×40 居中，四周 8px 留给附加组件；按 alpha 边界裁切头图（原图 512 中头部仅占 28%×34%）并等比填充。五官与附加组件未接入，挂载点在 `_draw_components()` |
 | `pawn_icons.gd` | 名册小图标（`PawnIcons`）：16×16 程序化像素图 + `ImageTexture` 静态缓存；三列几何分工——性别圆环（♂ 加斜箭 / ♀ 加十字）、种族菱形环 + 中心徽记（形状按 `RACE_SHAPE` 映射，Human 圆点 / Ratkin 三角 / Android 方块）、芯片方框 + 引脚。不含文字，避免缺字形 |
@@ -488,10 +488,10 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `info_panel.gd` | 动作条只有「命令」一个动作；批量指令仅此一种 |
 | `action_bar.gd` | 一行固定 4 列，不做纵向自适应；未做拖动排序与快捷键提示 |
 | `action_button.gd` | 无禁用态；图标只有 `flag` / `list` 两种 |
-| `build_panel.gd` | 分类不能收起；卡条不换行，同类设施超过 10 个会超出屏幕右边界；无搜索与排序 |
+| `build_panel.gd` | 分类不能收起；卡条不换行，同类设施超过 10 个会超出屏幕右边界；无搜索与排序；悬停探测走 `_process` 每帧比对按钮矩形，按钮数上百时要换成索引 |
 | `build_ghost.gd` | 只显示可建性，不就地显示材料是否够（材料在 `game_screen` 入队时校验）；拆除模式仅显示单格红框，但点任意格拆整件多格设施 |
 | `build_queue_panel.gd` | 行数上限 6，超出只提示总数；无拖动排序 |
-| `work_panel.gd` | 只有建造生效；勾选模式把优先级压成开/关两态，需精细模式才能设 1–4 |
+| `work_panel.gd` | 只有建造生效；勾选模式把优先级压成开/关两态，需精细模式才能设 1–4；行高 56 后面板随人数线性变高，超过 6 人会顶到屏幕上半，未做滚动 |
 | `message_log.gd` | 最多 12 条；无点击展开；避让靠调用方读高度，不是自动布局 |
 | `bottom_bar.gd` | 常量表未落 Def；`crew` 页签空 |
 | `crew_strip.gd` | 头像为纯色几何占位，无真实肖像；状态取 `behavior_state`，不读心情阈值细分 |

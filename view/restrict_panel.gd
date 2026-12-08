@@ -40,7 +40,7 @@ func open(pawns: Array, db: DefDatabase = null) -> void:
 	_panel.add_theme_stylebox_override("panel", style)
 	add_child(_panel)
 	# 内容尺寸要等子节点布局完才知道，先按锚点大体定位，末尾再精调一次
-	_panel.position = Vector2(160.0, bottom_anchor - 140.0)
+	_panel.position = Vector2(24.0, bottom_anchor - 140.0)
 
 	# 标题 / 提示 / 行全部放进一个 VBox，不再手摆坐标
 	var column := VBoxContainer.new()
@@ -85,6 +85,11 @@ func close() -> void:
 
 func is_open() -> bool:
 	return visible
+
+
+## 面板高度，供左下状态栏让位
+func panel_height() -> float:
+	return _panel.size.y if _panel != null else 0.0
 
 
 func _make_row(parent: Control, pawn: Pawn, db: DefDatabase) -> void:

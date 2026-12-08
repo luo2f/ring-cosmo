@@ -32,6 +32,19 @@
     "ui.glossary.chip.no.body": "没有芯片，就没有直连。",
     "ui.glossary.race.Human.title": "人类",
     "ui.glossary.race.Human.body": "直立双足，耐力见长。",
-    "ui.glossary.race.Human.face": "一张人类的脸：体型中等，肤色偏浅，面部线条平直。"
+    "ui.glossary.race.Human.face": "一张人类的脸：体型中等，肤色偏浅，面部线条平直。",
+    "ui.glossary.worktype.WorkConstruct.body": "把材料搭成结构。",
+    "ui.glossary.worktype.WorkHaul.body": "把东西从这里挪到那里。",
+    "ui.glossary.worktype.WorkCook.body": "把食材做成饭。",
+    "ui.glossary.worktype.WorkDoctor.body": "处理伤病。",
+    "ui.glossary.category.CatStructure.body": "墙、门、地板。",
+    "ui.glossary.category.CatProduction.body": "把材料加工成成品。",
+    "ui.glossary.category.CatFurniture.body": "摆在舱室里用的物件。",
+    "ui.glossary.category.CatPower.body": "发电与送电。",
+    "ui.glossary.category.CatSecurity.body": "挡人、挡火、挡缺口。",
+    "ui.glossary.category.CatStorage.body": "装东西的容器。",
+    "ui.glossary.category.CatLife.body": "空气、水、温度。",
+    "ui.glossary.category.CatShip.body": "船体自身的作业。",
+    "ui.glossary.category.Misc.body": "没有归入上述分类的。"
   }
 }

@@ -23,9 +23,8 @@ const NEED_DECAY_SCALE := 0.002
 const OXYGEN_RESUPPLY_RATE := 0.004
 ## 演示船开局物资。正式版应由星域 / 贸易 / 打捞供给，这里只为让建造与拆除闭环跑得通。
 const DEMO_STOCK: Dictionary = {"materials": 60.0, "steel": 30.0}
-## 左侧停靠区右边界 = 边距 24 + 摘要面板 380 + 间隙 10 + 动作条 56 + 留白 16。
-## 页签面板（工作 / 人员）从这里起，让开左下摘要面板与其右侧的动作按钮条。
-const LEFT_DOCK_RIGHT := 486.0
+## 页签面板左边线：与左下状态栏左边缘同一条线，工作 / 人员 / 管制 / 建筑四块统一左对齐。
+const LEFT_DOCK_X := 24.0
 
 ## 状态效果 → 台词情境（出现时本人喊一句）
 const HEDIFF_SPEECH: Dictionary = {
@@ -489,17 +488,18 @@ func _build_views() -> void:
 	build_ghost.demolish_requested.connect(_on_demolish_requested)
 	build_ghost.cancelled.connect(_on_build_cancelled)
 
-	# 工作优先级矩阵：行=工种，列=乘员
-	work_panel = WorkPanel.new()
-	ui_root.add_child(work_panel)
-	work_panel.setup(db, crew, ui_font)
-	work_panel.position = Vector2(160.0, 500.0)
-	work_panel.priority_changed.connect(_on_priority_changed)
-
-	# 悬浮说明层：z_index 最高，名册等面板共用
+	# 悬浮说明层：z_index 最高，名册 / 工作栏 / 建筑栏共用
 	tooltip = UiTooltip.new()
 	ui_root.add_child(tooltip)
 	tooltip.setup(ui_font)
+	build_panel.tooltip = tooltip
+
+	# 工作优先级矩阵：行=工种，列=乘员
+	work_panel = WorkPanel.new()
+	ui_root.add_child(work_panel)
+	work_panel.setup(db, crew, ui_font, tooltip)
+	work_panel.position = Vector2(160.0, 500.0)
+	work_panel.priority_changed.connect(_on_priority_changed)
 
 	# 人员页签名册：竖排一行一人，点行选中并居中镜头
 	crew_panel = CrewPanel.new()
@@ -576,10 +576,7 @@ func _build_views() -> void:
 			bottom_bar.panel_top() + 6.0)
 		hint_label.size = Vector2(1560.0 - bottom_bar.bar_right() - 8.0, 28.0)
 		bottom_bar.set_hint("")
-	# 信息面板底边抬到底栏上沿之上
-	if info_panel != null:
-		info_panel.set_bottom_inset(get_viewport_rect().size.y - (bottom_bar.panel_top() - 8.0))
-
+	# 信息面板底边：按当前页签面板上沿算，页签开着时整个状态栏抬到面板之上
 	_layout_ui()
 	_apply_tab("")
 
@@ -689,6 +686,7 @@ func _process(delta: float) -> void:
 		cursor_temp.set_text(temperature_at_screen(mouse_pos) if _mouse_seen else "", mouse_pos)
 	_update_hover_card()
 	_check_autorun()
+	_poll_panel_slides()
 
 
 ## 鼠标落在某个小人 22px 内就出悬浮卡；每帧只算一次屏幕坐标，不额外开节点
@@ -1333,14 +1331,77 @@ func _layout_ui() -> void:
 		build_panel.relayout()
 	if work_panel != null:
 		# 贴底栏上沿；x 让开左侧信息面板与动作按钮条
-		work_panel.position = Vector2(LEFT_DOCK_RIGHT, top - work_panel.size.y)
+		work_panel.position = Vector2(LEFT_DOCK_X, top - work_panel.size.y)
 	if crew_panel != null:
-		crew_panel.position = Vector2(LEFT_DOCK_RIGHT, top - crew_panel.panel_height())
+		crew_panel.position = Vector2(LEFT_DOCK_X, top - crew_panel.panel_height())
 	# 管制面板内部自绘，用锚点让它自己贴底栏上沿
 	if restrict_panel != null:
 		restrict_panel.bottom_anchor = top
+	# 状态栏：底边贴当前页签面板上沿之上；无页签时贴底栏上沿
+	if info_panel != null:
+		var dock := _dock_bottom()
+		info_panel.set_bottom_inset(info_panel.size.y - (dock - info_panel.position.y))
 	if status_corner != null:
 		status_corner.set_speed_buttons(speed_buttons)
+
+
+## 状态栏底边基准：页签面板打开时让到它上方 8px
+func _dock_bottom() -> float:
+	var top := bottom_bar.panel_top() if bottom_bar != null else get_viewport_rect().size.y
+	var gap := 8.0
+	match active_tab:
+		"work":
+			if work_panel != null:
+				return top - work_panel.size.y - gap
+		"crew":
+			if crew_panel != null:
+				return top - crew_panel.panel_height() - gap
+		"build":
+			if build_panel != null:
+				return top - build_panel.panel_height() - gap
+		"restrict":
+			if restrict_panel != null:
+				return top - restrict_panel.panel_height() - gap
+	return top - gap
+
+
+# ---------- 底部面板弹出 ----------
+
+## 弹出位移：隐藏→显示时从下方 24px 处向上滑到原位
+const SLIDE_DIST := 24.0
+const SLIDE_TIME := 0.16
+
+var _panel_was_visible: Dictionary = {}
+
+
+## 每帧只看可见性跳变；面板自身布局不动，只动整体 y
+func _poll_panel_slides() -> void:
+	for ctl in [work_panel, crew_panel]:
+		if ctl == null:
+			continue
+		var now := (ctl as Control).visible
+		if now and not bool(_panel_was_visible.get(ctl, false)):
+			_slide_up(ctl as Control)
+		_panel_was_visible[ctl] = now
+	if info_panel != null:
+		var now_info := info_panel.visible
+		if now_info and not bool(_panel_was_visible.get(info_panel, false)):
+			info_panel.slide_in_from_below()
+		_panel_was_visible[info_panel] = now_info
+	if build_panel != null:
+		var now_build := build_panel.visible
+		if now_build and not bool(_panel_was_visible.get(build_panel, false)):
+			build_panel.slide_in()
+		_panel_was_visible[build_panel] = now_build
+
+
+func _slide_up(ctl: Control) -> void:
+	var target := ctl.position.y
+	ctl.position.y = target + SLIDE_DIST
+	var tw := create_tween()
+	tw.tween_method(func(v: float) -> void: ctl.position.y = v,
+		target + SLIDE_DIST, target, SLIDE_TIME)\
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 ## 点头像条：把该乘员设为唯一选中，并同步选择器与信息面板
