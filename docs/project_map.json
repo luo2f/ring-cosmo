@@ -18,13 +18,13 @@
     }
   ],
   "counts": {
-    "connect_calls": 59,
-    "data_files": 43,
+    "connect_calls": 61,
+    "data_files": 44,
     "def_keys": 8,
-    "res_paths": 19,
+    "res_paths": 21,
     "scenes": 11,
-    "scripts": 94,
-    "signal_decls": 21
+    "scripts": 99,
+    "signal_decls": 22
   },
   "data_files": [
     "assets/config/pawn/default.json",
@@ -61,6 +61,7 @@
     "defs/ship/surfaces.json",
     "defs/ui/build_categories.json",
     "lang/en.json",
+    "lang/glossary.json",
     "lang/wordbanks/adjectives.json",
     "lang/wordbanks/adverbs.json",
     "lang/wordbanks/narrative_templates.json",
@@ -481,6 +482,7 @@
       "connect_count": 0,
       "def_keys": [],
       "res_paths": [
+        "res://lang/glossary.json",
         "res://lang/zh_CN.json"
       ],
       "signals": []
@@ -991,6 +993,16 @@
       "res_paths": [],
       "signals": []
     },
+    "view/crew_panel.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 1,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": [
+        "pawn_clicked"
+      ]
+    },
     "view/crew_strip.gd": {
       "autoload_refs": [],
       "class_name": "",
@@ -1042,7 +1054,7 @@
         "Voice"
       ],
       "class_name": "",
-      "connect_count": 18,
+      "connect_count": 19,
       "def_keys": [
         "Rest"
       ],
@@ -1089,6 +1101,24 @@
       "connect_count": 0,
       "def_keys": [],
       "res_paths": [],
+      "signals": []
+    },
+    "view/pawn_icons.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
+    "view/pawn_portrait.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [
+        "res://art/placeholders/pawn_ratkin/face/Heads_Blank/"
+      ],
       "signals": []
     },
     "view/pawn_preview.gd": {
@@ -1197,6 +1227,14 @@
       "res_paths": [],
       "signals": []
     },
+    "view/stat_bar.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
+      "signals": []
+    },
     "view/status_corner.gd": {
       "autoload_refs": [],
       "class_name": "",
@@ -1222,6 +1260,14 @@
         "res://scenes/game.tscn",
         "res://scenes/main.tscn"
       ],
+      "signals": []
+    },
+    "view/ui_tooltip.gd": {
+      "autoload_refs": [],
+      "class_name": "",
+      "connect_count": 0,
+      "def_keys": [],
+      "res_paths": [],
       "signals": []
     },
     "view/work_panel.gd": {

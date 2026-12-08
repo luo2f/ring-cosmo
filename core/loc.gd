@@ -6,6 +6,8 @@ extends RefCounted
 class_name Loc
 
 const DEFAULT_PATH := "res://lang/zh_CN.json"
+## 补充词典：界面术语解释等非 Def 文案，键与主词典同构，加载后合并。
+const EXTRA_PATHS: Array[String] = ["res://lang/glossary.json"]
 
 static var _strings: Dictionary = {}
 static var _loaded := false
@@ -27,7 +29,25 @@ static func load_all(path: String = DEFAULT_PATH) -> bool:
 	var strings: Variant = (parsed as Dictionary).get("strings", {})
 	if strings is Dictionary:
 		_strings = strings
+	for path_extra in EXTRA_PATHS:
+		_merge(path_extra)
 	return not _strings.is_empty()
+
+
+## 合并一份补充词典；键冲突时后加载覆盖先加载。缺文件只告警，不阻断。
+static func _merge(path: String) -> void:
+	if not FileAccess.file_exists(path):
+		push_warning("[Loc] 补充词典缺失：%s" % path)
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if parsed == null or not (parsed is Dictionary):
+		push_error("[Loc] 补充词典解析失败：%s" % path)
+		return
+	var strings: Variant = (parsed as Dictionary).get("strings", {})
+	if not (strings is Dictionary):
+		return
+	for key in (strings as Dictionary).keys():
+		_strings[key] = (strings as Dictionary)[key]
 
 
 static func t(key: String, fallback: String = "") -> String:

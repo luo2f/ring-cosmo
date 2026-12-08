@@ -139,7 +139,7 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `voice_profile.gd` | 声线档案：读 `VoiceBaseDef` 男/女基础 + `VoiceRandomDef` 随机范围，在 `Pawn.create()` 时采样并固化到实例；种子可复现；旧 `voice`/`voiceDetune` 保留回退 |
 | `game_settings.gd` | 运行时设置（autoload `GameSettings`）：`user://settings.cfg` 持久化；debug（详细日志 / 布局转储 / 写文件）、audio（语音）、display（窗口模式 windowed/fullscreen/borderless，`apply_display_mode()` 启动与切换时应用）；`--verbose` / `--no-verbose` 只改本次运行 |
 | `debug_log.gd` | 调试日志（autoload `DebugLog`）：info 恒输出、detail 仅详细模式；详细模式写 `user://logs/run_*.log`；`dump_world()` 一次输出环境 / Def 统计 / 布局 ASCII / 舱室表 / 设施落位 / 敌舰抽样 |
-| `loc.gd` | 运行时本地化：`lang/zh_CN.json` 读成字典（Godot 翻译文件只认 csv/po/mo/translation，json 需自查）；`Loc.t(key)`、`Loc.def_label(defName, db)` |
+| `loc.gd` | 运行时本地化：`lang/zh_CN.json` 读成字典（Godot 翻译文件只认 csv/po/mo/translation，json 需自查），再按 `EXTRA_PATHS` 合并 `lang/glossary.json`；`Loc.t(key)`、`Loc.def_label(defName, db)` |
 | `core/scene_refs.gd` | 场景与贴图路径单一引用表：4 个 `preload` 场景常量 + 2 个贴图路径常量；调用方 `scenes/main.gd`、`view/game_screen.gd`、`view/pawn_preview.gd`、`view/ship_view.gd` |
 
 ### 4.3 game/
@@ -203,13 +203,18 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `build_ghost.gd` | 建造预览：按形状逐格画半透明块，可建绿/不可建红；Q/E 旋转（凹形一起转）、左键入队列、右键或 Esc 取消。另有**拆除模式**（`select_demolish()`）：单格红框、`has_removable` 判命中、左键 emit `demolish_requested` |
 | `build_queue_panel.gd` | 建造队列面板：右侧列出任务名称、坐标、状态（待派工/前往中/施工中）与进度百分比 |
 | `work_panel.gd` | 工作优先级面板（RimWorld 图4 式）：列头=工种、行=乘员、绿勾/红叉；「精细」按钮切 0–4 模式，左键 +1 / 右键 −1；自绘格子 + `_gui_input` 命中，与勾选模式共用 `WorkSettings` |
+| `crew_panel.gd` | 人员页签名册：竖排一行一人，行内左→右为头像 / 名字 / 性别 / 种族 / 芯片 / 工作 / 心情 / 健康；点行 emit `pawn_clicked` 并居中镜头；自绘 + `_gui_input`，不建行节点。悬停 0.30 秒出说明：表头给字段释义、行内给当前值释义，文案取自 `lang/glossary.json`，缺键回退字段释义 |
+| `pawn_portrait.gd` | 名册头像槽（`PawnPortrait`）：槽 56×56、头部本体 40×40 居中，四周 8px 留给附加组件；按 alpha 边界裁切头图（原图 512 中头部仅占 28%×34%）并等比填充。五官与附加组件未接入，挂载点在 `_draw_components()` |
+| `pawn_icons.gd` | 名册小图标（`PawnIcons`）：16×16 程序化像素图 + `ImageTexture` 静态缓存；三列几何分工——性别圆环（♂ 加斜箭 / ♀ 加十字）、种族菱形环 + 中心徽记（形状按 `RACE_SHAPE` 映射，Human 圆点 / Ratkin 三角 / Android 方块）、芯片方框 + 引脚。不含文字，避免缺字形 |
+| `ui_tooltip.gd` | 通用悬浮说明（`UiTooltip`）：标题 + 正文自绘，正文按 288px 宽断行（数字与英文粘连不断、禁则标点不落行首、断点回退到最近标点之后、末行不留 1–2 个孤字），贴光标右下、越界翻转；`z_index=100`、不吃输入；由 `game_screen` 建单例供各面板复用 |
+| `stat_bar.gd` | 百分比条（`StatBar`）：0 红 → 0.5 黄 → 1 绿，满格纯绿；`value` 属性供节点用法、`paint(ci, rect, v)` 静态函数供自绘面板复用；名册与人物大窗角色栏共用同一色阶 |
 | `message_log.gd` | 消息堆叠：左下角（底栏上沿）、行距 26、最多 12 条、同文本刷新计时并闪烁、超时淡出、`occupied_height()` 供其它 UI 避让（抄 RimWorld `Messages`） |
 | `bottom_bar.gd` | 底部全宽主标签栏（仿 RimWorld MainTab）：页签由 `TABS` 驱动、自左向右排；`panel_top()` 给弹出面板统一锚点；`set_hint()` 写右侧提示文字 |
-| `crew_strip.gd` | 顶部乘员头像条（仿 RimWorld ColonistBar）：自绘头像+名字+状态/心情条，点头像 emit `pawn_clicked` 同步选中 |
+| `crew_strip.gd` | 顶部乘员头像条（仿 RimWorld ColonistBar）：自绘头像+名字+状态/心情条，点头像 emit `pawn_clicked` 同步选中；中文状态措辞由 `static status_text()` 提供，人员名册复用同一套 |
 | `resource_column.gd` | 左上资源竖列（仿 RimWorld ResourceCounter）：物资清单/配色/顺序由 `ItemDef` 驱动，`grid.total_items()` 取全船总量，数字变化才重绘 |
 | `need_bars.gd` | 需求刻度条自绘：标签 + 分档色长条（青/黄/红）+ 25% 刻度 + 低于临界时的红三角，供 InfoPanel 需求维度内嵌 |
 | `pawn_hover_card.gd` | 小人悬浮卡：鼠标停在小人 22px 内出卡（姓名/身份/健康/心情/饥饿/休息/娱乐/当前工作/装备），贴光标右下、贴边翻转，纯显示不吃输入 |
-| `bio_window.gd` | 人物详情大窗：半透明遮罩 + 居中 880×600 + 页签（属性/角色/健康/记录）+ 左信息块 + 右内容；Tab 开关。健康页复用 `HealthView`，记录页暂无埋点 |
+| `bio_window.gd` | 人物详情大窗：半透明遮罩 + 居中 880×600 + 页签（属性/角色/健康/记录）+ 左信息块 + 右内容；Tab 开关。角色栏顶部心情/健康两条 `StatBar`（与名册同色阶），正文下移 76。健康页复用 `HealthView`，记录页暂无埋点 |
 | `status_corner.gd` | 右下状态角：自绘时刻/宇宙环境/运行天数/需求警告，托管倍速按钮定位（`resized` 时重排） |
 | `cursor_temperature.gd` | 光标温度读数：跟随鼠标显示所在格「舱内 20°C / 舱内失压 / 舱外真空 -270°C」 |
 | `health_view.gd` | 健康详情两栏自绘：左部位（名称/状态/HP 条）+ 右能力条（意识/移动/操作/呼吸/循环/整体），供 InfoPanel 健康维度内嵌 |
@@ -225,7 +230,7 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `frame_preview.gd` | 基架变体预览板，调试遗留 |
 | `demo_panel.gd` | 侧栏文本框 |
 | `pipe_menu.gd` | 管线菜单 |
-| `view/README.md` | view/ 逻辑分组与命名规范；32 个脚本物理位置不变 |
+| `view/README.md` | view/ 逻辑分组与命名规范；37 个脚本物理位置不变 |
 
 ### 4.5 scenes/
 
@@ -269,7 +274,7 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `balance_report.py` | 数值总览生成器：从 `defs/` 与代码常量汇总，输出 `docs/11-数值总览.md`，改数值后重跑 |
 | `voice_preview.gd` | 语音预览：合成六条固定样例，打印时长 / 峰值 / RMS，WAV 写 `_debug/voice/` 供外部验频谱 |
 | `ship_preview.gd` | 敌舰布局预览：按三条 `ShipGenRuleDef` 各生成一艘，打印 ASCII 图、设施落位与统计 |
-| `shot_on_arg.gd` | 截图 autoload，解析 `--shot` 与 `--shot-delay` |
+| `shot_on_arg.gd` | 截图 autoload，解析 `--shot` / `--shot-delay` / `--tab` / `--click` / `--move` / `--key` / `--probe` |
 
 ### 4.7 defs/
 
@@ -342,6 +347,7 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | 文件 | 职责 |
 |---|---|
 | `lang/zh_CN.json` | 中文显示名，键对应 `defs` 的 `label` |
+| `lang/glossary.json` | 界面术语解释库：名册表头字段释义 + 性别 / 芯片 / 种族的当前值释义；格式与主词典同构，`Loc.load_all` 经 `EXTRA_PATHS` 合并 |
 | `lang/en.json` | 英文显示名 |
 | `lang/README.md` | i18n 规范 |
 | `lang/wordbanks/README.md` | 词库规范 |

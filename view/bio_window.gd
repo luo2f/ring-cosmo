@@ -44,6 +44,11 @@ var _left: Panel = null
 var _left_text: Label = null
 var _body: RichTextLabel = null
 var _health: HealthView = null
+## 角色栏顶部两条：心情 / 健康（名册同一套 StatBar，色阶一致）
+var _mood_bar: StatBar = null
+var _health_bar: StatBar = null
+var _mood_label: Label = null
+var _health_label: Label = null
 var _tab_buttons: Dictionary = {}
 
 
@@ -114,6 +119,15 @@ func _build() -> void:
 	_left_text = _label(13, COLOR_TEXT)
 	_left_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_left.add_child(_left_text)
+
+	_mood_label = _label(12, COLOR_DIM)
+	_left.add_child(_mood_label)
+	_mood_bar = StatBar.new()
+	_left.add_child(_mood_bar)
+	_health_label = _label(12, COLOR_DIM)
+	_left.add_child(_health_label)
+	_health_bar = StatBar.new()
+	_left.add_child(_health_bar)
 
 	_body = RichTextLabel.new()
 	_body.bbcode_enabled = true
@@ -204,8 +218,19 @@ func _layout() -> void:
 	var content_h := H - content_top - PAD
 	_left.position = Vector2(PAD, content_top)
 	_left.size = Vector2(LEFT_W, content_h)
-	_left_text.position = Vector2(10.0, 8.0)
-	_left_text.size = Vector2(LEFT_W - 20.0, content_h - 16.0)
+	# 顶部两条百分比条，正文下移 76
+	var bar_w := LEFT_W - 20.0
+	if _mood_label != null:
+		_mood_label.position = Vector2(10.0, 6.0)
+		_mood_label.size = Vector2(bar_w, 15.0)
+		_mood_bar.position = Vector2(10.0, 23.0)
+		_mood_bar.size = Vector2(bar_w, 8.0)
+		_health_label.position = Vector2(10.0, 37.0)
+		_health_label.size = Vector2(bar_w, 15.0)
+		_health_bar.position = Vector2(10.0, 54.0)
+		_health_bar.size = Vector2(bar_w, 8.0)
+	_left_text.position = Vector2(10.0, 76.0)
+	_left_text.size = Vector2(bar_w, content_h - 84.0)
 
 	var body_x := PAD + LEFT_W + 12.0
 	_body.position = Vector2(body_x, content_top)
@@ -223,6 +248,7 @@ func _refresh() -> void:
 			btn.button_pressed = str(key) == _active
 	_title.text = "%s　·　%s" % [_pawn.label(), _race_label()]
 	_left_text.text = _left_summary()
+	_refresh_bars()
 
 	var use_health := _active == "health"
 	_health.visible = use_health
@@ -231,6 +257,22 @@ func _refresh() -> void:
 		_health.bind(_pawn, db)
 	else:
 		_body.text = _page_text(_active)
+
+
+## 角色栏顶部两条：数值与文字同源；色阶由 StatBar 统一（满格绿 → 黄 → 红）
+func _refresh_bars() -> void:
+	if _mood_bar == null or _health_bar == null or _pawn == null:
+		return
+	var mood := clampf(_pawn.mood, 0.0, 1.0)
+	var hp := 1.0
+	if _pawn.health != null:
+		hp = clampf(_pawn.health.efficiency(), 0.0, 1.0)
+	_mood_bar.value = mood
+	_health_bar.value = hp
+	if _mood_label != null:
+		_mood_label.text = "心情　%d%%" % int(round(mood * 100.0))
+	if _health_label != null:
+		_health_label.text = "健康　%d%%" % int(round(hp * 100.0))
 
 
 func _race_label() -> String:

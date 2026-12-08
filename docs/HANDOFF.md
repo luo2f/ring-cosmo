@@ -48,7 +48,7 @@ Git 使用见 §9；Godot 编辑器内哪些关联能看懂、哪些无法实现
 | 工程脚本（`.gd`） | 94（含 `addons/` 2 个；不含 `build/godot/` 下 2 个构建产物） |
 | 场景（`.tscn`） | 11（`scenes/` 9 + `art/rigs/` 2） |
 | Def | 150 个，34 种类型，校验通过 |
-| 文件登记 | 197 个受管文件，未登记 0（含 `addons/`、`art/rigs/`、`assets/config/`） |
+| 文件登记 | 201 个受管文件，未登记 0（含 `addons/`、`art/rigs/`、`assets/config/`） |
 | 版本控制 | git，分支 `main`，首次基线提交；`.gitignore` 排除 `.godot/`、`build/`、临时日志与截图 |
 | 编辑器可跳转脚本 | 89 / 94 有 `class_name`（+ `SceneRefs`）；4 个 autoload 与 1 个构建产物脚本不注册 |
 | 自检 | 6 个 `*_SMOKE_PASS`，退出码 0 |
@@ -107,7 +107,7 @@ Git 使用见 §9；Godot 编辑器内哪些关联能看懂、哪些无法实现
 
 - 选择器缺双击同格全选、中键点击；`float_menu` 禁用项尚无实际用例。
 - 建造队列缺暂停、优先级排序、手动指定建造工、施工动画。
-- `crew` 页签为空，仅有「人员：待实现」提示；多选为纯文本名单，无批量操作。
+- `crew` 页签已出名册（头像 / 名字 / 性别 / 种族 / 芯片 / 工作 / 心情 / 健康）；多选仍为纯文本名单，无批量操作。
 - 工作矩阵仅「建造」参与派工；搬运 / 烹饪 / 医疗改动不生效。
 - 设施行为仅到「用一段时间回需求」；供电、储物、烹饪产出的物品链未接。
 - 右键菜单仅有「前往交互」与「拆除（返还 50%）」。
@@ -175,7 +175,7 @@ Git 使用见 §9；Godot 编辑器内哪些关联能看懂、哪些无法实现
 | 分支 | `main`；首次提交为基线，未配置远端 |
 | 提交身份 | `Chaos_Florence` <38845163+luo2f@users.noreply.github.com>（全局配置） |
 | 排除 | `.godot/`（18 MB 导入缓存）、`build/`（Def→`.tres` 构建产物）、`_*.log`、`_debug/`、`_screenshots/`、`/*.png` 临时截图、`export_presets.cfg` |
-| 必须提交 | `project.godot`、94 个 `.gd`（不含 `build/godot/` 下 2 个构建产物）、11 个 `.tscn`、44 个 JSON、627 张 `.png`、629 个 `.import`、97 个 `.gd.uid`、28 篇 `.md` |
+| 必须提交 | `project.godot`、99 个 `.gd`（不含 `build/godot/` 下 2 个构建产物）、11 个 `.tscn`、44 个 JSON、627 张 `.png`、629 个 `.import`、102 个 `.gd.uid`、28 篇 `.md` |
 | 工程外不入库 | `RingCosmo/_docs_archive/`、`_ref-*`、外层 `_source` 与 `_screenshots/` |
 
 常用命令（工作目录 = 仓库根）：
@@ -207,10 +207,10 @@ Git 使用见 §9；Godot 编辑器内哪些关联能看懂、哪些无法实现
 
 | 手段 | 落点 | 编辑器内效果 |
 |---|---|---|
-| `class_name` | 89 / 94 个脚本 | 跳转定义、查找引用、自动补全、类型检查 |
+| `class_name` | 93 / 99 个脚本 | 跳转定义、查找引用、自动补全、类型检查 |
 
-口径：89 / 94 为工程内全部 `.gd`（含 `build/godot/` 2 个构建产物、`addons/` 2 个插件脚本）。clone 后 `build/` 不入库，实际 92 个工程脚本中 88 个有 `class_name`；未注册的 4 个为 autoload 脚本（`Voice`、`GameSettings`、`DebugLog`、`ShotOnArg`），避免与单例名冲突。
-| `##` 文档注释 | 96 / 96 个脚本 | 鼠标悬停提示、脚本编辑器类参考 |
+口径：93 / 99 为工程内全部 `.gd`（不含 `build/godot/` 2 个构建产物）。未注册的 6 个：4 个 autoload（`DebugLog`、`GameSettings`、`VoicePlayer`、`ShotOnArg`）避免与单例名冲突，另 2 个为 `addons/pawn_rig_editor/` 插件内脚本。
+| `##` 文档注释 | 99 / 99 个脚本 | 鼠标悬停提示、脚本编辑器类参考 |
 | 〔关联导览〕注释块 | 9 个入口脚本头部 | 悬停即见「读取 → 产出 → 调用方 → 扩展点」 |
 | `.tscn` + `ExtResource` | 11 个场景 | 场景树可视化节点结构与脚本挂载 |
 | `signal` / 类型标注 | 21 处声明、`var db: DefDatabase` | 编辑器推断连线与类型 |

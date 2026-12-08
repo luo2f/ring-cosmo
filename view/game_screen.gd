@@ -77,6 +77,10 @@ var build_panel: BuildPanel = null
 var build_ghost: BuildGhost = null
 var build_queue_panel: BuildQueuePanel = null
 var work_panel: WorkPanel = null
+## 人员页签：竖排名册（头像 / 名字 / 性别 / 种族 / 芯片 / 工作 / 心情 / 健康）
+var crew_panel: CrewPanel = null
+## 悬浮说明层：名册表头与行内格子共用，文案取自 lang/glossary.json
+var tooltip: UiTooltip = null
 var message_log: MessageLog = null
 var float_menu: FloatMenu = null
 var structure_labels: StructureLabels = null
@@ -486,6 +490,17 @@ func _build_views() -> void:
 	work_panel.setup(db, crew, ui_font)
 	work_panel.position = Vector2(160.0, 500.0)
 	work_panel.priority_changed.connect(_on_priority_changed)
+
+	# 悬浮说明层：z_index 最高，名册等面板共用
+	tooltip = UiTooltip.new()
+	ui_root.add_child(tooltip)
+	tooltip.setup(ui_font)
+
+	# 人员页签名册：竖排一行一人，点行选中并居中镜头
+	crew_panel = CrewPanel.new()
+	ui_root.add_child(crew_panel)
+	crew_panel.setup(db, crew, ui_font, tooltip)
+	crew_panel.pawn_clicked.connect(_on_roster_pawn_clicked)
 
 	# 消息堆叠：左上角，抄 RimWorld Messages
 	message_log = MessageLog.new()
@@ -1302,6 +1317,8 @@ func _layout_ui() -> void:
 	if work_panel != null:
 		# 贴底栏上沿；x 让开左侧信息面板（380 宽 + 24 边距）
 		work_panel.position = Vector2(420.0, top - work_panel.size.y)
+	if crew_panel != null:
+		crew_panel.position = Vector2(420.0, top - crew_panel.panel_height())
 	# 管制面板内部自绘，用锚点让它自己贴底栏上沿
 	if restrict_panel != null:
 		restrict_panel.bottom_anchor = top
@@ -1316,6 +1333,23 @@ func _on_crew_pawn_clicked(pawn: Pawn) -> void:
 	select_view.select_pawn(pawn)
 	if crew_strip != null:
 		crew_strip.set_selected(select_view.selected_pawns)
+
+
+## 点人员名册行：设为唯一选中，镜头停在该格中心。
+## 显式关掉位置跟随（否则下一帧被 CameraRig._process 贴回飞船），并同步「位置跟随」按钮状态。
+func _on_roster_pawn_clicked(pawn: Pawn) -> void:
+	if select_view == null or pawn == null:
+		return
+	select_view.select_pawn(pawn)
+	if crew_strip != null:
+		crew_strip.set_selected(select_view.selected_pawns)
+	if camera == null or ship_view == null:
+		return
+	camera.set_follow_position(false)
+	camera.position = ship_view.to_global((pawn.pos + Vector2(0.5, 0.5)) * FrameGrid.CELL_SIZE)
+	var follow_btn := camera_mode_buttons.get("follow_pos") as Button
+	if follow_btn != null:
+		follow_btn.button_pressed = false
 
 
 ## 底边栏页签：互斥选中。
@@ -1337,6 +1371,14 @@ func _apply_tab(tab: String) -> void:
 			work_panel.open()
 		else:
 			work_panel.close()
+	if crew_panel != null:
+		if tab == "crew":
+			crew_panel.set_subjects(crew)
+			if select_view != null:
+				crew_panel.set_selected(select_view.selected_pawns)
+			crew_panel.open()
+		else:
+			crew_panel.close()
 	if restrict_panel != null:
 		if bottom_bar != null:
 			restrict_panel.bottom_anchor = bottom_bar.panel_top()
@@ -1385,6 +1427,8 @@ func _on_selection_changed(pawns: Array, focus: Dictionary) -> void:
 		info_panel.refresh(pawns, focus)
 	if crew_strip != null:
 		crew_strip.set_selected(pawns)
+	if crew_panel != null:
+		crew_panel.set_selected(pawns)
 
 
 # ---------- 需求与状态效果 ----------

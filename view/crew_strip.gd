@@ -118,6 +118,11 @@ func _draw() -> void:
 
 
 func _status(pawn: Pawn) -> String:
+	return CrewStrip.status_text(pawn)
+
+
+## 中文状态名：头像条与人员名册共用同一套措辞
+static func status_text(pawn: Pawn) -> String:
 	if pawn.hediffs.has("Suffocating"):
 		return "缺氧"
 	if pawn.behavior_state == "sleep" or pawn.use_active and pawn.use_def == "Bed":

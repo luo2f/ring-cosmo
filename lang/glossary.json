@@ -1,0 +1,37 @@
+{
+  "meta": {
+    "locale": "zh_CN",
+    "source": true,
+    "fallback": "zh_CN",
+    "name": "界面术语解释"
+  },
+  "strings": {
+    "ui.glossary.field.avatar.title": "面貌",
+    "ui.glossary.field.avatar.body": "乘员在舰内的样貌。",
+    "ui.glossary.field.name.title": "姓名",
+    "ui.glossary.field.name.body": "舰上名册里的称呼。",
+    "ui.glossary.field.sex.title": "性别",
+    "ui.glossary.field.sex.body": "生理性别。",
+    "ui.glossary.field.race.title": "种族",
+    "ui.glossary.field.race.body": "血统。",
+    "ui.glossary.field.chip.title": "芯片",
+    "ui.glossary.field.chip.body": "一枚芯片，决定他与舰载 OS 之间是直连，还是隔着一次判断。",
+    "ui.glossary.field.work.title": "工作",
+    "ui.glossary.field.work.body": "这个人此刻在做的事。",
+    "ui.glossary.field.mood.title": "心情",
+    "ui.glossary.field.mood.body": "这个人此刻的精神状态。",
+    "ui.glossary.field.health.title": "健康",
+    "ui.glossary.field.health.body": "反映角色当前的身体状况。",
+    "ui.glossary.sex.male.title": "男性",
+    "ui.glossary.sex.male.body": "声线更低，语速更慢。",
+    "ui.glossary.sex.female.title": "女性",
+    "ui.glossary.sex.female.body": "声线更亮，语速更快。",
+    "ui.glossary.chip.yes.title": "接入芯片",
+    "ui.glossary.chip.yes.body": "神经末端接进舰载 OS。",
+    "ui.glossary.chip.no.title": "未接入芯片",
+    "ui.glossary.chip.no.body": "没有芯片，就没有直连。",
+    "ui.glossary.race.Human.title": "人类",
+    "ui.glossary.race.Human.body": "直立双足，耐力见长。",
+    "ui.glossary.race.Human.face": "一张人类的脸：体型中等，肤色偏浅，面部线条平直。"
+  }
+}
