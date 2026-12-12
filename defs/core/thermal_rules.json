@@ -1,0 +1,16 @@
+[
+  {
+    "def_type": "ThermalRuleDef",
+    "defName": "ThermalRules",
+    "heatPerSource": 4.0,
+    "conductionShare": 0.18,
+    "exteriorCoolPerWall": 1.5,
+    "maxConductionC": 12.0,
+    "minC": -270.0,
+    "maxC": 120.0,
+    "ignitionC": 60.0,
+    "ignitionDamagePerSec": 0.5,
+    "ventShare": 0.9,
+    "doubleWallFactor": 0.5
+  }
+]

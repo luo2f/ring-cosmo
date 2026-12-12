@@ -262,7 +262,8 @@ func _refresh_bars() -> void:
 	_mood_bar.value = mood
 	_health_bar.value = hp
 	if _mood_label != null:
-		_mood_label.text = "心情　%d%%" % int(round(mood * 100.0))
+		_mood_label.text = "心情　%d%%　%s%s" % [int(round(mood * 100.0)),
+			_pawn.mood_state, "（睡眠锁定）" if _pawn.mood_locked else ""]
 	if _health_label != null:
 		_health_label.text = "健康　%d%%" % int(round(hp * 100.0))
 
@@ -309,11 +310,19 @@ func _bio_text() -> String:
 	var pawn := _pawn
 	var rows := PackedStringArray()
 	rows.append(_section("能力"))
+	var rules := {}
+	var rdef := db.get_def("SkillRules") if db != null else null
+	if rdef != null:
+		rules["xpTable"] = rdef.get_field("xpTable", [])
+	var interest_names := ["无", "好奇", "狂热"]
 	for pair in [["力量", "Strength"], ["韧性", "Toughness"], ["制作", "Crafting"],
 			["建造", "Construction"], ["智识", "Intellect"]]:
 		var key := str(pair[1])
 		var value := pawn.get_raw_ability(key) if pawn.grants_true_data else pawn.get_display_ability(key)
-		rows.append(_kv(str(pair[0]), "%.1f" % value))
+		var interest := str(interest_names[clampi(pawn.interest_of(key), 0, 2)])
+		rows.append(_kv(str(pair[0]), "%.1f　兴趣 %s　升级 %.0f%%" % [
+			value, interest, pawn.ability_progress(key, rules) * 100.0]))
+	rows.append("宣称值在生成时固化，成长只更新真实值")
 	rows.append(_kv("移动速度", "%.2f" % pawn.move_speed))
 	if pawn.kind_def != null:
 		var race := db.get_def(str(pawn.kind_def.get_field("race", "")))
@@ -322,6 +331,17 @@ func _bio_text() -> String:
 				float(race.get_field("comfortMin", 15.0)),
 				float(race.get_field("comfortMax", 26.0))]))
 
+	rows.append("")
+	rows.append(_section("想法"))
+	rows.append(_kv("心情", "%d%% → 目标 %d%%（%s）" % [
+		int(round(pawn.mood * 100.0)), int(round(pawn.mood_target * 100.0)), pawn.mood_state]))
+	if pawn.active_thoughts.is_empty():
+		rows.append("[color=#99a6b8]　无活跃想法[/color]")
+	for entry in pawn.active_thoughts:
+		var remaining := float(entry.get("remaining", 0.0))
+		var tail := "" if remaining <= 0.0 else "（%d 秒）" % int(round(remaining))
+		rows.append(_kv(str(entry.get("label", "")), "%+.2f%s" % [
+			float(entry.get("mood", 0.0)), tail]))
 	rows.append("")
 	rows.append(_section("需求"))
 	if pawn.needs.is_empty():

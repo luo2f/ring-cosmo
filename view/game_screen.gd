@@ -12,8 +12,16 @@ class_name GameScreen
 const TITLE_SCENE := "res://scenes/title.tscn"
 ## 模拟步长：唯一来源 core/simulation.gd::DEFAULT_TICK_HZ；1 游戏天 = 30000 ticks（WorldClock）
 const STEP_SECONDS := 1.0 / Simulation.DEFAULT_TICK_HZ
-## 建造速度：每点 Construction 能力每秒推进的工作量
+## 建造速度：每点 Construction 能力每秒推进的工作量（倍率见 SkillGrowth.speed_mult）
 const BUILD_RATE := 2.0
+## SkillRuleDef 缺失时的兜底值；正常路径只从 defs/core/skill_rules.json 读。
+const SKILL_RULE_DEFAULTS: Dictionary = {
+	"xpTable": [], "xpPerWork": 16.0,
+	"speedBase": 0.75, "speedPerLevel": 0.025,
+	"qualityBase": 0.75, "qualityPerLevel": 0.025,
+	"qualityJitter": 0.08, "qualityMin": 0.6, "qualityMax": 1.2,
+	"interestWeights": [60, 30, 10], "interestXp": [0.35, 1.0, 1.5],
+}
 ## 拆除返还比例：抄 RimWorld BuildableDef.resourcesFractionWhenDeconstructed = 0.5
 const DEMOLISH_REFUND := 0.5
 ## 需求衰减系数（每秒 = decayRate × 0.002）：Hunger 1.0 → 12 游戏小时衰减至 0，
@@ -25,8 +33,12 @@ const OXYGEN_RESUPPLY_RATE := 0.004
 const COMFORT_RECOVER_RATE := 0.03
 ## 舒适：体感每偏离舒适区 1°C 每秒扣的量（失压 −40°C 偏离 55°C → 30 秒见底）
 const COMFORT_DECAY_PER_C := 0.0006
-## 心情：需求低于 0.5 的缺口按此权重扣，单需求见底扣 0.12
-const MOOD_NEED_WEIGHT := 0.24
+## 目标心情 → 当前心情的逼近速率（1/秒）：0.05 → 20 秒走完 1.0（wiki 同值）。
+const MOOD_SMOOTH_RATE := 0.05
+## 精神崩溃临界（0–1 制，RimWorld 35 / 20 / 5 换算）。只做提示，不触发崩溃事件。
+const BREAK_MINOR := 0.35
+const BREAK_MAJOR := 0.20
+const BREAK_EXTREME := 0.05
 ## 演示船开局物资。正式版应由星域 / 贸易 / 打捞供给，这里只为让建造与拆除闭环跑得通。
 const DEMO_STOCK: Dictionary = {"materials": 60.0, "steel": 30.0}
 ## 页签面板左边线：与左下状态栏左边缘同一条线，工作 / 人员 / 管制 / 建筑四块统一左对齐。
@@ -674,6 +686,7 @@ func _process(delta: float) -> void:
 		clock.advance(1)
 		# 温度：供氧舱回温 / 失氧舱失温，先于需求推进，让 Comfort 读到当前值
 		temperature.update(STEP_SECONDS, oxygen_rooms)
+		_step_ignition(STEP_SECONDS)
 		_step_pawns()
 		_step_builds()
 	_refresh_clock()
@@ -1008,7 +1021,8 @@ func _begin_pawn_use(pawn: Pawn) -> void:
 
 
 func _tick_pawn_use(pawn: Pawn) -> void:
-	if NeedSeeker.tick_use(pawn, db, STEP_SECONDS):
+	if NeedSeeker.tick_use(pawn, db, STEP_SECONDS,
+			grid.structure_quality_at(pawn.use_cell)):
 		return
 	var was_sleep := pawn.behavior_state == "sleep"
 	NeedSeeker.release(pawn)
@@ -1070,6 +1084,22 @@ func _apply_schedule(pawn: Pawn, hour: float, occupied: Dictionary) -> void:
 
 # ---------- 建造队列 ----------
 
+## 技能规则的唯一读取口：数值全部来自 SkillRuleDef，代码不写死。
+func _skill_rules() -> Dictionary:
+	var def := db.get_def("SkillRules")
+	if def == null:
+		return SKILL_RULE_DEFAULTS.duplicate()
+	var out := {}
+	for key in SKILL_RULE_DEFAULTS.keys():
+		out[key] = def.get_field(key, SKILL_RULE_DEFAULTS[key])
+	return out
+
+
+## 品质档位文字：抄 RimWorld QualityCategory 的五档，阈值在 QualityGradeDef。
+func _quality_text(quality: float) -> String:
+	return "%s %.2f" % [Loc.def_label(_quality_grade(quality), db), quality]
+
+
 func _step_builds() -> void:
 	if build_queue == null or build_queue.jobs.is_empty():
 		return
@@ -1114,9 +1144,16 @@ func _advance_job(job: Dictionary) -> void:
 
 	job["state"] = BuildQueue.STATE_WORKING
 	builder.behavior_state = "work"
-	var build_stat := StatBlock.value(builder, builder.get_raw_ability("Construction"), db)
-	var rate := BUILD_RATE * maxf(1.0, build_stat)
-	job["work_done"] = float(job["work_done"]) + rate * STEP_SECONDS
+	var rules := _skill_rules()
+	# 旧写法把 0–20 等级直接当倍率（12 级 = 12 倍速），工作量数值形同虚设；
+	# 现改为 0.75 + 0.025×等级，状态/心情折减仍走 StatBlock。
+	var eff_level := StatBlock.value(builder, builder.get_raw_ability("Construction"), db)
+	var rate := BUILD_RATE * SkillGrowth.speed_mult(eff_level,
+		float(rules.get("speedBase", 0.75)), float(rules.get("speedPerLevel", 0.025)))
+	var work := rate * STEP_SECONDS
+	job["work_done"] = float(job["work_done"]) + work
+	# 经验按实际推进的工作量给，取消任务只拿到已做的部分；兴趣倍率在 Pawn.learn 内生效。
+	builder.learn("Construction", work * float(rules.get("xpPerWork", 16.0)), rules)
 	if float(job["work_done"]) >= float(job["work_total"]):
 		_complete_job(job)
 
@@ -1214,15 +1251,39 @@ func _complete_job(job: Dictionary) -> void:
 		_release_builder(job)
 		build_queue.remove(int(job["id"]))
 		return
-	grid.place_build(origin, def_name, int(job["rotation"]), layer)
+	# 品质只对带 restoreNeeds 的设施生效（恢复速率等比例缩放）；
+	# 墙 / 门 / 基架 / 观察窗无效果字段，一律 1.0 且不显示档位。
+	var has_restore := not (build_def.get_field("restoreNeeds", {}) as Dictionary).is_empty()
+	var quality := 1.0
+	var qtext := ""
+	if has_restore:
+		var builder := job["assigned"] as Pawn
+		var level := builder.get_raw_ability("Construction") if builder != null else 0.0
+		quality = SkillGrowth.quality_of(level, _skill_rules(), randf())
+		job["quality"] = quality
+		qtext = "　" + _quality_text(quality)
+		# 品质落到记忆型想法：建得好 / 建得糙，建造工记住 120 秒（时长取 ThoughtDef.duration）。
+		var grade := _quality_grade(quality)
+		var thought := ""
+		if grade == "Masterwork":
+			thought = "BuiltMasterwork"
+		elif grade == "Good" or grade == "Superior":
+			thought = "BuiltGood"
+		elif grade == "Rough":
+			thought = "BuiltRough"
+		if not thought.is_empty() and builder != null:
+			var tdef := db.get_def(thought)
+			var dur := float(tdef.get_field("duration", 120.0)) if tdef != null else 120.0
+			builder.add_thought(thought, dur)
+	grid.place_build(origin, def_name, int(job["rotation"]), layer, quality)
 	_say(job["assigned"] as Pawn, "done")
 	_release_builder(job)
 	build_queue.remove(int(job["id"]))
 	_on_world_changed()
 	if message_log != null:
-		message_log.push("完工 %s（%d,%d）" % [
-			Loc.def_label(def_name, db), origin.x, origin.y], MessageLog.KIND_GOOD)
-	print("[Build] 完工 %s (%d,%d)" % [def_name, origin.x, origin.y])
+		message_log.push("完工 %s（%d,%d）%s" % [
+			Loc.def_label(def_name, db), origin.x, origin.y, qtext], MessageLog.KIND_GOOD)
+	print("[Build] 完工 %s (%d,%d) 品质 %.2f" % [def_name, origin.x, origin.y, quality])
 
 
 ## 玩家取消队列任务：退材料、放人、出队。
@@ -1526,7 +1587,8 @@ func _tick_needs_and_hediffs(pawn: Pawn) -> void:
 		var decay := float(state.get("decay_rate", 0.0)) * STEP_SECONDS * NEED_DECAY_SCALE * mult
 		state["value"] = clampf(value - decay, 0.0, 1.0)
 	var changes := pawn.sync_hediffs(db)
-	_refresh_mood(pawn)
+	pawn.tick_thoughts(STEP_SECONDS)
+	_refresh_mood(pawn, STEP_SECONDS)
 	for entry in changes:
 		if str(entry).begins_with("add:"):
 			var caused := str(entry).substr(4)
@@ -1564,19 +1626,136 @@ func _comfort_after(pawn: Pawn, value: float) -> float:
 	return maxf(0.0, value - off * COMFORT_DECAY_PER_C * STEP_SECONDS)
 
 
-## 心情 = 0.5 − 各需求缺口 × 权重 + 状态偏移，夹在 0–1。
-## 想法系统（ThoughtDef）后续挂在这里加一项，不动其它调用方。
-func _refresh_mood(pawn: Pawn) -> void:
-	var score := 0.5
-	for need_name in pawn.needs.keys():
-		var need_value := float((pawn.needs[need_name] as Dictionary).get("value", 1.0))
-		if need_value < 0.5:
-			score -= (0.5 - need_value) * MOOD_NEED_WEIGHT
-	for item in pawn.hediffs:
-		var hediff := item as Hediff
-		if hediff != null:
-			score += hediff.mood_offset()
-	pawn.mood = clampf(score, 0.0, 1.0)
+## 心情 = 0.5 + 想法总偏移。需求缺口与疼痛都不直接扣分：由条件型想法承担（RimWorld 同构）。
+## hediff.moodOffset 不再直接计入——疼痛已由 ThoughtDef.pain_high 四档表达，避免双重扣分。
+## 睡眠时心情条锁定：mood / mood_target / mood_state 全部冻结（wiki 睡眠期间心情不跳动），
+## active_thoughts 仍刷新供面板显示；醒来后按新目标平滑。
+func _refresh_mood(pawn: Pawn, delta: float) -> void:
+	var entries := ThoughtSystem.evaluate(pawn, db, _thought_ctx(pawn))
+	pawn.active_thoughts = entries
+	var sleeping := pawn.use_active and pawn.behavior_state == "sleep"
+	pawn.mood_locked = sleeping
+	if sleeping:
+		return
+	var score := 0.5 + ThoughtSystem.stacked_total(entries)
+	pawn.mood_target = clampf(score, 0.0, 1.0)
+	pawn.mood = move_toward(pawn.mood, pawn.mood_target, MOOD_SMOOTH_RATE * delta)
+	pawn.mood_state = _break_level(pawn.mood_target)
+
+
+func _break_level(value: float) -> String:
+	if value < BREAK_EXTREME:
+		return "重度崩溃风险"
+	if value < BREAK_MAJOR:
+		return "中度崩溃风险"
+	if value < BREAK_MINOR:
+		return "轻度崩溃风险"
+	return "稳定"
+
+
+## 自燃：舱温 ≥ ignitionC 时，舱内 flammable 设施按 ignitionDamagePerSec 持续受损，
+## 每 tick 最多焚毁一件。焚毁后：消息日志 + 同舱乘员记忆型想法 OnFire + 重算舱室。
+## wiki「环境温度足够高时物体自燃」的最小实现；不做火势蔓延、不点燃乘员、不改舱温。
+func _step_ignition(delta: float) -> void:
+	if grid == null or rooms == null or db == null or temperature == null:
+		return
+	var rules := temperature.thermal_rules()
+	var ignition_c := float(rules.get("ignitionC", 60.0))
+	var dps := float(rules.get("ignitionDamagePerSec", 0.5))
+	var hot := temperature.hot_rooms(ignition_c)
+	if hot.is_empty():
+		return
+	var burned := ""
+	var burn_cell := Vector2i(-1, -1)
+	for room_index in hot:
+		if room_index < 0 or room_index >= rooms.rooms.size():
+			continue
+		var seen: Dictionary = {}
+		for cell in rooms.rooms[room_index]["cells"]:
+			var at := cell as Vector2i
+			var origin := grid.structure_origin(at)
+			if origin.x < 0 or seen.has(origin):
+				continue
+			seen[origin] = true
+			var name := grid.structure_name_at(origin)
+			if name.is_empty():
+				continue
+			var def := db.get_def(name)
+			if def == null or not bool(def.get_field("flammable", false)):
+				continue
+			if not grid.apply_damage(origin, dps * delta).is_empty():
+				burned = name
+				burn_cell = origin
+				break
+		if not burned.is_empty():
+			break
+	if burned.is_empty():
+		return
+	if message_log != null:
+		message_log.push("自燃：%s 焚毁（%d,%d）" % [
+			Loc.def_label(burned, db), burn_cell.x, burn_cell.y], MessageLog.KIND_WARN)
+	print("[Ignition] %s 焚毁 (%d,%d)" % [burned, burn_cell.x, burn_cell.y])
+	var tdef := db.get_def("OnFire")
+	var dur := float(tdef.get_field("duration", 60.0)) if tdef != null else 60.0
+	var burn_room := int(rooms.cell_to_room.get(burn_cell, -1))
+	for subject in crew:
+		var pawn := subject as Pawn
+		if pawn != null and int(rooms.cell_to_room.get(pawn.cell, -1)) == burn_room:
+			pawn.add_thought("OnFire", dur)
+	_on_world_changed()
+
+
+## 想法判定上下文：体感温度（含保暖/不含保暖两份）、种族舒适区、是否睡着、
+## 工作轴、所在舱美观、疼痛、同舱其他乘员数。
+func _thought_ctx(pawn: Pawn) -> Dictionary:
+	var low := 15.0
+	var high := 26.0
+	if db != null and pawn.kind_def != null:
+		var race := db.get_def(str(pawn.kind_def.get_field("race", "")))
+		if race != null:
+			low = float(race.get_field("comfortMin", low))
+			high = float(race.get_field("comfortMax", high))
+	var axis := ""
+	if pawn.current_task.begins_with("build:"):
+		axis = "Construction"
+	var raw := temperature.temperature_at(pawn.cell)
+	var room_index := int(rooms.cell_to_room.get(pawn.cell, -1))
+	var beauty := float(rooms.room_beauty.get(room_index, 0.5)) if room_index >= 0 else 0.5
+	return {
+		"felt": raw + pawn.insulation(db),
+		"felt_raw": raw,
+		"comfort_min": low,
+		"comfort_max": high,
+		"sleeping": pawn.use_active and pawn.behavior_state == "sleep",
+		"working_axis": axis,
+		"beauty": beauty,
+		"pain": pawn.pain_total(),
+		"nearby": _crew_in_room(room_index, pawn),
+	}
+
+
+## 同舱的其他乘员数（排除自己）；舱外格返回 0。
+func _crew_in_room(room_index: int, self_pawn: Pawn) -> int:
+	if room_index < 0:
+		return 0
+	var count := 0
+	for subject in crew:
+		var other := subject as Pawn
+		if other == null or other == self_pawn:
+			continue
+		if int(rooms.cell_to_room.get(other.cell, -1)) == room_index:
+			count += 1
+	return count
+
+
+## 品质档位 Def 名；由 _quality_text 与完工想法共用，避免两处各自判阈值。
+func _quality_grade(quality: float) -> String:
+	var picked := "Rough"
+	for grade in ["Rough", "Normal", "Good", "Superior", "Masterwork"]:
+		var def := db.get_def(grade)
+		if def != null and quality >= float(def.get_field("minQuality", 0.0)):
+			picked = grade
+	return picked
 
 
 func _available_builders() -> int:

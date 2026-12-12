@@ -92,8 +92,9 @@ static func assign(pawn: Pawn, grid: FrameGrid, nav: NavGrid, db: DefDatabase,
 
 
 ## 使用一帧：按 restoreNeeds 恢复需求并推进进度。
+## quality 是建造品质系数：恢复速率等比例缩放；墙/门等无恢复字段的结构不受影响。
 ## 返回 false 表示用完了（到时长，或所有相关需求都到 satisfiedAt）。
-static func tick_use(pawn: Pawn, db: DefDatabase, dt: float) -> bool:
+static func tick_use(pawn: Pawn, db: DefDatabase, dt: float, quality: float = 1.0) -> bool:
 	if pawn == null or db == null:
 		return false
 	var def := db.get_def(pawn.use_def)
@@ -105,7 +106,8 @@ static func tick_use(pawn: Pawn, db: DefDatabase, dt: float) -> bool:
 		if not pawn.needs.has(need_name):
 			continue
 		var state: Dictionary = pawn.needs[need_name]
-		state["value"] = clampf(float(state.get("value", 0.0)) + float(restore[key]) * dt, 0.0, 1.0)
+		state["value"] = clampf(float(state.get("value", 0.0))
+			+ float(restore[key]) * quality * dt, 0.0, 1.0)
 	pawn.use_elapsed += dt
 	if pawn.use_elapsed >= float(def.get_field("useFor", 0.0)):
 		return false

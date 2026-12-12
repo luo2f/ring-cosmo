@@ -143,6 +143,34 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `core/scene_refs.gd` | 场景与贴图路径单一引用表：4 个 `preload` 场景常量 + 2 个贴图路径常量；调用方 `scenes/main.gd`、`view/game_screen.gd`、`view/pawn_preview.gd`、`view/ship_view.gd` |
 | `core/grid_flood.gd` | 网格连通块（`GridFlood`）：4 邻域 flood fill 的唯一实现；`components(seeds, can_enter)` 返回连通块列表（种子顺序决定块顺序，结果可复现）、`reachable(seeds, can_enter)` 返回可达集合；`OFFSETS` 是唯一邻域定义。调用方 `frame_grid.frame_components()`、`room_detector.recompute()`、`pipe_network.recompute()`、`game_screen._refresh_oxygen_supply()` |
 
+### 4.2.1 第 2 阶段新增（技能与工作质量）
+
+| 文件 | 职责 |
+|---|---|
+| `defs/core/skill_rules.json` | `SkillRuleDef`：经验表 `xpTable`（RimWorld 21 级累计表）、`xpPerWork=16`、速度曲线 `speedBase/speedPerLevel`、品质公式参数、兴趣权重与倍率。技能数值的唯一来源 |
+| `defs/core/quality_grades.json` | 5 条 `QualityGradeDef`：粗糙 0.0 / 普通 0.85 / 良好 0.95 / 优良 1.05 / 卓越 1.15；label 走 i18n |
+| `game/pawn/skill_growth.gd` | `SkillGrowth`：纯静态换算 `level_of` / `progress` / `interest_multiplier` / `speed_mult` / `quality_of`；无 Node、无状态、不依赖 Def 对象 |
+| `defs/core/thoughts.json` | 38 条 `ThoughtDef`：条件型（需求/舒适/温度四档/睡眠/兴趣/美观六档/社交三条/疼痛四档）与记忆型（建成品质、自燃 `OnFire`）；`moodOffset` 为 0–1 制，同 `group` 互斥，`stackFactor` 默认 0.75 |
+| `defs/core/thermal_rules.json` | `ThermalRuleDef`：`heatPerSource` / `conductionShare` / `ventShare` / `doubleWallFactor` / `exteriorCoolPerWall` / `maxConductionC` / `ignitionC` / `ignitionDamagePerSec` / 温度上下限；热量平衡的唯一数值来源 |
+| `game/pawn/thought_system.gd` | `ThoughtSystem`：`evaluate()` 按条件枚举实时判定 + 读 `Pawn.thoughts` 记忆实例；`stacked_total()` 按组内叠加系数求和；纯静态，无 Node |
+
+### 4.2.2 第 5 阶段字段扩充（美观 / 社交 / 疼痛 / 睡眠锁定 / 自燃 / 通风孔，2026-12-12）
+
+本阶段不新建文件，全部在既有文件登记职责内扩充：
+
+| 文件 | 新增职责 |
+|---|---|
+| `defs/_schema.json` | `StructureDef` 加 `beauty` / `flammable` / `vent`；`HediffDef` 加 `pain`；`ThermalRuleDef` 加 `ignitionC` / `ignitionDamagePerSec` / `ventShare` / `doubleWallFactor` |
+| `defs/ship/structures.json` | 设施补 `beauty` / `flammable`；新增 `Vent`（通风孔，wall 层、`vent=true`） |
+| `defs/pawns/hediffs.json` | 三条状态效果补 `pain`（0.25 / 0.50 / 0.25） |
+| `game/pawn/hediff.gd` | `pain()` 读 `HediffDef.pain`；`moodOffset` 不再直接计入心情，避免与疼痛想法双重扣分 |
+| `game/pawn/pawn.gd` | `mood_locked` 字段；`pain_total()` 汇总全身疼痛 |
+| `game/pawn/thought_system.gd` | `_matches` 加 `beauty_high` / `beauty_low` / `social_company` / `social_alone` / `social_crowd` / `pain_high`；睡眠冷热想法改用 `felt_raw`（不计衣物） |
+| `game/ship/room_detector.gd` | `room_beauty` 舱美观映射；`room_links` 带 `vent` 标记；双层墙温差折半并外推两格找邻舱 |
+| `game/ship/temperature.gd` | `thermal_rules()` 公开、`hot_rooms()` 自燃判定；`_conduction_delta` 对通风孔换用 `ventShare` |
+| `view/game_screen.gd` | `_step_ignition()` 逐 tick 灼烧可燃设施；`_thought_ctx` 补美观/疼痛/同舱人数/裸体感；`_refresh_mood` 睡眠锁定 |
+| `view/info_panel.gd` / `view/bio_window.gd` / `view/build_panel.gd` | 心情锁定标识；建筑卡片显示美观 / 通风孔 / 可燃 / 自燃阈值 |
+
 ### 4.3 game/
 
 | 文件 | 职责 |

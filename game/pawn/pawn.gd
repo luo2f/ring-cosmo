@@ -22,6 +22,12 @@ func label() -> String:
 var traits: Array[String] = []
 var abilities: Dictionary = {}
 var claimed_abilities: Dictionary = {}
+## 能力成长：abilities 是生成基准（不随成长变，main.gd:245 的总和不变量依赖它）；
+## ability_levels 是当前真实等级；ability_xp 是从基准起累计获得的经验。
+var ability_levels: Dictionary = {}
+var ability_xp: Dictionary = {}
+## 学习兴趣 0=无 / 1=好奇 / 2=狂热，只影响经验获取速率。
+var ability_interest: Dictionary = {}
 var move_speed: float = 0.0
 
 # 健康层：BodyDef 实例化出的部位树（Demo 只做轻伤/重伤两级）
@@ -63,6 +69,16 @@ var voice_seed: int = -1
 ## 固化后的合成参数字典，可直接喂给 Voice.say 的 opts.voice
 var voice_params: Dictionary = {}
 var mood: float = 0.5
+## 目标心情：想法总和立即变动；当前心情按 MOOD_SMOOTH_RATE 向其平滑逼近（wiki 约 20 秒）。
+var mood_target: float = 0.5
+## 记忆型想法实例：{def_name, remaining}。条件型想法不入库，由 ThoughtSystem 实时判定。
+var thoughts: Array[Dictionary] = []
+## 当前活跃想法快照（ThoughtSystem.evaluate 的输出），由主循环每 tick 刷新，供各面板只读。
+var active_thoughts: Array[Dictionary] = []
+## 崩溃风险档文字，由主循环按目标心情写入，面板只读。
+var mood_state: String = "稳定"
+## 睡眠时心情条锁定：mood / mood_target / mood_state 全部冻结，醒来恢复。
+var mood_locked: bool = false
 var social_relations: Dictionary = {}
 var memory_stack: Array = []
 
@@ -137,6 +153,7 @@ static func create(kind_name: String, db: DefDatabase) -> Pawn:
 			claim_bias += float(trait_def.get_field("claimBias", 0.0))
 	for key in pawn.abilities.keys():
 		pawn.claimed_abilities[key] = clampf(float(pawn.abilities[key]) * (1.0 + claim_bias), 0.0, 20.0)
+	pawn.ability_levels = pawn.abilities.duplicate()
 
 	# 健康层：按 BodyDef.parts 实例化，血量满值、状态正常
 	var body := db.get_def(str(race.get_field("body", "")))
@@ -183,14 +200,48 @@ static func create(kind_name: String, db: DefDatabase) -> Pawn:
 
 
 ## 玩家可见属性：芯片 Pawn 看真实值，非芯片只看宣称值（spec §2.2）
+## 宣称值在生成时固化，不随成长更新；无权限者只能靠长期表现推断。
 func get_display_ability(key: String) -> float:
 	if grants_true_data:
-		return float(abilities.get(key, 0.0))
+		return float(ability_levels.get(key, abilities.get(key, 0.0)))
 	return float(claimed_abilities.get(key, 0.0))
 
 
+## 当前真实等级（生成基准 + 成长）；abilities 保留基准不动。
 func get_raw_ability(key: String) -> float:
-	return float(abilities.get(key, 0.0))
+	return float(ability_levels.get(key, abilities.get(key, 0.0)))
+
+
+func ability_base_level(key: String) -> int:
+	return int(round(float(abilities.get(key, 0.0))))
+
+
+func interest_of(key: String) -> int:
+	return int(ability_interest.get(key, 0))
+
+
+func ability_xp_of(key: String) -> float:
+	return float(ability_xp.get(key, 0.0))
+
+
+## 干活给经验：兴趣倍率在这里生效，等级由 SkillGrowth 查表反推。
+func learn(key: String, amount: float, rules: Dictionary) -> void:
+	if amount <= 0.0 or not abilities.has(key):
+		return
+	var table: Array = rules.get("xpTable", [])
+	if table.size() <= SkillGrowth.MAX_LEVEL:
+		return
+	var interest_xp: Array = rules.get("interestXp", [])
+	var mult := SkillGrowth.interest_multiplier(interest_of(key), interest_xp)
+	var xp := ability_xp_of(key) + amount * mult
+	ability_xp[key] = xp
+	ability_levels[key] = SkillGrowth.level_of(ability_base_level(key), xp, table)
+
+
+## 级内进度 0–1，供面板显示。
+func ability_progress(key: String, rules: Dictionary) -> float:
+	return SkillGrowth.progress(ability_base_level(key),
+		int(round(get_raw_ability(key))), ability_xp_of(key), rules.get("xpTable", []))
 
 
 # ---------- 语音 ----------
@@ -209,6 +260,22 @@ func work_priority(work_type: String) -> int:
 	return work.priority(work_type) if work != null else WorkSettings.OFF
 
 
+## 事件写入一条记忆型想法；同组叠加上限由 ThoughtSystem.stacked_total 处理。
+func add_thought(def_name: String, duration: float) -> void:
+	if def_name.is_empty() or duration <= 0.0:
+		return
+	if thoughts.size() >= 12:
+		thoughts.remove_at(0)
+	thoughts.append({"def_name": def_name, "remaining": duration})
+
+
+func tick_thoughts(delta: float) -> void:
+	for i in range(thoughts.size() - 1, -1, -1):
+		thoughts[i]["remaining"] = float(thoughts[i]["remaining"]) - delta
+		if float(thoughts[i]["remaining"]) <= 0.0:
+			thoughts.remove_at(i)
+
+
 # ---------- 状态效果 ----------
 
 func has_hediff(def_name: String) -> bool:
@@ -225,6 +292,16 @@ func hediff_by(def_name: String) -> Hediff:
 		if hediff != null and hediff.def_name == def_name:
 			return hediff
 	return null
+
+
+## 全身疼痛 0–1：各 hediff 的疼痛累加后夹在 0–1，供 ThoughtSystem 判四档疼痛想法。
+func pain_total() -> float:
+	var total := 0.0
+	for item in hediffs:
+		var hediff := item as Hediff
+		if hediff != null:
+			total += hediff.pain()
+	return clampf(total, 0.0, 1.0)
 
 
 ## 按需求阈值增删状态效果。返回变化列表："add:<defName>" / "remove:<defName>"。

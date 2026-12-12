@@ -1,0 +1,17 @@
+[
+  {
+    "def_type": "SkillRuleDef",
+    "defName": "SkillRules",
+    "xpTable": [0, 1000, 3000, 6000, 10000, 15000, 21000, 28000, 36000, 45000, 55000, 67000, 81000, 97000, 115000, 135000, 157000, 181000, 207000, 235000, 265000],
+    "xpPerWork": 16.0,
+    "speedBase": 0.75,
+    "speedPerLevel": 0.025,
+    "qualityBase": 0.75,
+    "qualityPerLevel": 0.025,
+    "qualityJitter": 0.08,
+    "qualityMin": 0.6,
+    "qualityMax": 1.2,
+    "interestWeights": [60, 30, 10],
+    "interestXp": [0.35, 1.0, 1.5]
+  }
+]

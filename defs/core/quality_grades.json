@@ -1,0 +1,37 @@
+[
+  {
+    "def_type": "QualityGradeDef",
+    "defName": "Rough",
+    "label": "def.QualityGradeDef.Rough.label",
+    "minQuality": 0.0,
+    "order": 10
+  },
+  {
+    "def_type": "QualityGradeDef",
+    "defName": "Normal",
+    "label": "def.QualityGradeDef.Normal.label",
+    "minQuality": 0.85,
+    "order": 20
+  },
+  {
+    "def_type": "QualityGradeDef",
+    "defName": "Good",
+    "label": "def.QualityGradeDef.Good.label",
+    "minQuality": 0.95,
+    "order": 30
+  },
+  {
+    "def_type": "QualityGradeDef",
+    "defName": "Superior",
+    "label": "def.QualityGradeDef.Superior.label",
+    "minQuality": 1.05,
+    "order": 40
+  },
+  {
+    "def_type": "QualityGradeDef",
+    "defName": "Masterwork",
+    "label": "def.QualityGradeDef.Masterwork.label",
+    "minQuality": 1.15,
+    "order": 50
+  }
+]

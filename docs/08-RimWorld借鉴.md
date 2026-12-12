@@ -350,6 +350,42 @@ RimWorld 社区的事实标准前置库，大量 mod 依赖它。可借鉴的是
 ---
 
 
+## 9.1 技能与品质（第 2 阶段落地，2026-12-10）
+
+| RimWorld 机制 | 本工程落点 | 偏离 |
+|---|---|---|
+| `SkillRecord` 0–20 级 + 经验表 | 沿用 `AbilityDef` 五轴；`pawn.ability_xp` 存累计经验，`SkillGrowth.level_of` 查 `SkillRuleDef.xpTable` 反推等级 | 不新建 `SkillDef`；能力轴在本作同时是「属性」 |
+| 学习兴趣（无 35% / 好奇 100% / 狂热 150%） | `pawn.ability_interest` 三档，`PawnFactory._randomize_interests` 按 60/30/10 抽，`Pawn.learn` 乘倍率 | 不做心情 +8 / +14，归第 3 阶段想法 |
+| 建造每点工作量折算经验 | 逐 tick 按 `rate × dt × xpPerWork(16)` 给，取消任务只拿到已做部分 | 不抄 wiki 的「82 经验/工作量」：本作 `workAmount` 尺度小（墙 20，原作石墙 135），按等效结构数重标定 |
+| 建造成功率 / 建筑品质 | 五档 `QualityGradeDef`，系数作用于 `restoreNeeds` 恢复速率 | 不做失败与返工；墙 / 门 / 基架无效果字段，不参与 |
+| 10 级以上每日衰减、每日 4000 软上限 | 不做 | Demo 期无刷分动机，代码只增负担 |
+| 技能影响建造速度 | `0.75 + 0.025 × 等级`；原实现错误地把等级直接当倍率（12 级 = 12 倍速） | 原作倍率区间不同，按本作工作量尺度重定 |
+
+## 9.2 想法与温度（第 3 / 4 阶段落地，2026-12-12）
+
+| RimWorld 机制 | 本工程落点 | 偏离 |
+|---|---|---|
+| `ThoughtDef` + 条件 / 记忆两类想法 | `defs/core/thoughts.json` 38 条；`ThoughtSystem.evaluate` 按显式条件枚举实时判定，`Pawn.thoughts` 存记忆实例 | 不造通用规则引擎；美观 / 社交 / 疼痛只做条件型，不做互动记忆事件（见 §9.3） |
+| 想法叠加系数默认 0.75 | `ThoughtSystem.stacked_total`：同组取最强，组内按 `stackFactor^i` 求和，夹 `stackLimit` | 未按类别区分 0.5 / 0.6 / 0.8 / 0.9 |
+| 心情条向目标平滑（约 20 秒） | `MOOD_SMOOTH_RATE=0.05`，`pawn.mood_target` / `pawn.mood` 分列 | 睡眠时锁定（见 §9.3） |
+| 崩溃临界 35 / 20 / 5 | 0.35 / 0.20 / 0.05 文字提示 | 不触发精神崩溃事件、不做灵感事件 |
+| 墙体每 2 秒换温，`J = 温差 × 隔墙格 × 2%` | 稳态目标模型：`conductionShare=0.18 × 邻舱温差 × (1−insulation)` | 不逐格计时、不按面积缩放；Demo 规模取稳态近似 |
+| 加热器 / 篝火 / 发电机发热 | 结构 `heatOutput` 档数 × `heatPerSource=4°C` | 不做功率状态、不做目标温度钳制 |
+| 双层墙保温（温差取半） | 墙 `insulation=0.9` / 门 `0.4`；`doubleWallFactor=0.5` 折半传导与暴露 | 只判「隔墙外侧仍为墙」，不做屋顶分类（见 §9.3） |
+
+## 9.3 想法补全 / 睡眠 / 自燃 / 通风孔（第 5 阶段，2026-12-12）
+
+| RimWorld 机制 | 本工程落点 | 偏离 |
+|---|---|---|
+| 美观 6 档（85/70/58/… 阈值） | `StructureDef.beauty` → `room_beauty` = 0.5 + 密度×0.5，6 条 `ThoughtDef` 同组取最强 | 无美观条，用设施密度线性映射；不做地板/艺术品/空间感 |
+| 社交想法（滚床单、美言、羞辱、孤身入眠） | 按同舱其他乘员数做 3 条条件型：作伴 / 孤身入眠 / 拥挤 | 不做关系值、不做互动记忆事件；`social_relations` 仍为空 |
+| 疼痛 4 档（1%/15%/40%/80%） | `HediffDef.pain` → `pain_total()` → 4 条 `ThoughtDef`；`moodOffset` 退出心情公式 | 不做受虐狂/戒律豁免；疼痛与状态效果心情分离，避免双重扣分 |
+| 睡眠补正不计衣物加成 | `sleep_cold` / `sleep_hot` 改用 `felt_raw`（不含保暖） | 只影响睡眠冷热想法，不影响清醒时的体感 |
+| 睡眠时心情条锁定 | `pawn.mood_locked`：mood / target / state 冻结，醒来恢复平滑 | 活跃想法仍刷新供面板查看 |
+| ~235°C 物体自燃 | `ignitionC=60°C` + `StructureDef.flammable` + `_step_ignition()` 逐 tick 灼烧 | 阈值按本作量程下调（失压舱 −40°C、供氧 20°C、热源档数小，达不到 235°C）；不做火势蔓延、不点燃乘员、不改舱温 |
+| 门系数 1 / 通风孔系数 14，每 6.25 秒换温 | `Vent` 结构 + `room_links.vent` + `ventShare=0.9` | 不逐格计时、不用 14 倍绝对值；用高交换比例近似「快速均温」 |
+| 双层墙温差取半 | 隔墙外侧仍为墙 → `conduct × 0.5`，并把邻接外推改为两格 | 不做厚岩顶 / 露天区域分类 |
+
 ## 10 来源与版权边界
 
 | 来源 | 性质 | 用途 |

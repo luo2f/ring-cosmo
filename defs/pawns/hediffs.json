@@ -6,7 +6,8 @@
     "triggerNeed": "Hunger",
     "triggerBelow": 0.2,
     "efficiency": 0.85,
-    "moodOffset": -0.1
+    "moodOffset": -0.1,
+    "pain": 0.25
   },
   {
     "def_type": "HediffDef",
@@ -15,7 +16,8 @@
     "triggerNeed": "Oxygen",
     "triggerBelow": 0.2,
     "efficiency": 0.55,
-    "moodOffset": -0.2
+    "moodOffset": -0.2,
+    "pain": 0.5
   },
   {
     "def_type": "HediffDef",
@@ -24,6 +26,7 @@
     "triggerNeed": "Rest",
     "triggerBelow": 0.15,
     "efficiency": 0.9,
-    "moodOffset": -0.1
+    "moodOffset": -0.1,
+    "pain": 0.25
   }
 ]

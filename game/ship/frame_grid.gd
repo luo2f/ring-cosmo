@@ -93,7 +93,7 @@ func toggle_door(at: Vector2i) -> void:
 ## 占用格只有 origin 记 Def 名、形状与 hp，其余格记 structure_origin 指回 origin，
 ## 避免质量/伤害重复计算。
 func set_structure(at: Vector2i, def_name: String, remove: bool = false,
-		rotation: int = 0) -> void:
+		rotation: int = 0, quality: float = 1.0) -> void:
 	if remove:
 		var origin := structure_origin(at)
 		if origin.x < 0:
@@ -108,6 +108,7 @@ func set_structure(at: Vector2i, def_name: String, remove: bool = false,
 			cell["structure_size"] = Vector2i.ONE
 			cell["structure_cells"] = []
 			cell["structure_rot"] = 0
+			cell["structure_quality"] = 1.0
 			cell["hp"].erase("structure")
 		return
 	var shape := shape_of(def_name, rotation)
@@ -117,6 +118,7 @@ func set_structure(at: Vector2i, def_name: String, remove: bool = false,
 		cell["structure_size"] = shape.size
 		cell["structure_cells"] = shape.cells
 		cell["structure_rot"] = wrapi(rotation, 0, 4)
+		cell["structure_quality"] = quality if offset == Vector2i.ZERO else 1.0
 		if offset == Vector2i.ZERO:
 			cell["structure"] = def_name
 			cell["hp"]["structure"] = _max_hp(def_name)
@@ -160,6 +162,20 @@ func structure_name_at(at: Vector2i) -> String:
 
 
 ## 设施的占地包围盒（按形状算；未配形状时按 Def 的 size）。
+## 建造品质：只记在 origin 格（覆盖或拆除时由 set_structure 清回 1.0）。
+## 无品质字段的历史格返回 1.0，等价于普通品质。
+func structure_quality_at(at: Vector2i) -> float:
+	var cell: Dictionary = cells.get(at, {})
+	if cell.is_empty():
+		return 1.0
+	if not str(cell.get("structure", "")).is_empty():
+		return float(cell.get("structure_quality", 1.0))
+	var origin: Vector2i = cell.get("structure_origin", Vector2i(-1, -1))
+	if origin.x < 0:
+		return 1.0
+	return float((cells.get(origin, {}) as Dictionary).get("structure_quality", 1.0))
+
+
 func structure_size_of(def_name: String) -> Vector2i:
 	return shape_of(def_name, 0).size
 
@@ -209,7 +225,8 @@ func can_place_build(origin: Vector2i, def_name: String, rotation: int, layer: S
 
 
 ## 按建造层落地：把 Def 写进对应字段（structure / wall / door / frame）。
-func place_build(origin: Vector2i, def_name: String, rotation: int, layer: String) -> void:
+func place_build(origin: Vector2i, def_name: String, rotation: int, layer: String,
+		quality: float = 1.0) -> void:
 	match layer:
 		"wall":
 			set_wall(origin, def_name, false)
@@ -218,7 +235,7 @@ func place_build(origin: Vector2i, def_name: String, rotation: int, layer: Strin
 		"frame":
 			set_frame(origin, def_name, false)
 		_:
-			set_structure(origin, def_name, false, rotation)
+			set_structure(origin, def_name, false, rotation, quality)
 
 
 ## 该格有没有可拆的层（设施本体 / 门 / 墙 / 基架），拆除模式的命中判定用它

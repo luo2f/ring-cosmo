@@ -753,6 +753,16 @@
           "default": "use",
           "doc": "使用时的行为态：use 站立操作、sleep 躺下睡觉、operate 操作台"
         },
+        "heatOutput": {
+          "type": "number",
+          "default": 0,
+          "doc": "热源档数：所在舱目标温度按 ThermalRuleDef.heatPerSource 抬高；0 表示不发热"
+        },
+        "insulation": {
+          "type": "number",
+          "default": 0.0,
+          "doc": "墙/门隔热系数 0–1，1 表示完全不导热；只对 wall/door 层有意义"
+        },
         "workAmount": {
           "type": "number",
           "default": 0
@@ -796,6 +806,21 @@
           "type": "number",
           "default": 2999,
           "doc": "同分类内排序，升序；默认 2999 与 RimWorld BuildableDef.uiOrder 同值"
+        },
+        "beauty": {
+          "type": "number",
+          "default": 0,
+          "doc": "环境美观贡献（可负）；RoomDetector 按舱内设施 origin 去重求和，除以舱格数得美观密度"
+        },
+        "flammable": {
+          "type": "boolean",
+          "default": false,
+          "doc": "可燃；舱温达到 ThermalRuleDef.ignitionC 时该设施持续受损直至焚毁"
+        },
+        "vent": {
+          "type": "boolean",
+          "default": false,
+          "doc": "通风孔；作为墙格阻断房间连通，但两侧舱以 ventShare 快速交换温度"
         }
       }
     },
@@ -1024,6 +1049,11 @@
         "moodOffset": {
           "type": "number",
           "default": 0
+        },
+        "pain": {
+          "type": "number",
+          "default": 0,
+          "doc": "疼痛强度 0–1，供 ThoughtSystem 生成疼痛想法；不再由 moodOffset 直接计入心情"
         }
       }
     },
@@ -1444,6 +1474,208 @@
         "stackLimit": {
           "type": "number",
           "default": 75
+        }
+      }
+    },
+    "SkillRuleDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "SkillRuleDef"
+        },
+        "xpTable": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "xpPerWork": {
+          "type": "number",
+          "default": 16.0
+        },
+        "speedBase": {
+          "type": "number",
+          "default": 0.75
+        },
+        "speedPerLevel": {
+          "type": "number",
+          "default": 0.025
+        },
+        "qualityBase": {
+          "type": "number",
+          "default": 0.75
+        },
+        "qualityPerLevel": {
+          "type": "number",
+          "default": 0.025
+        },
+        "qualityJitter": {
+          "type": "number",
+          "default": 0.08
+        },
+        "qualityMin": {
+          "type": "number",
+          "default": 0.6
+        },
+        "qualityMax": {
+          "type": "number",
+          "default": 1.2
+        },
+        "interestWeights": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "interestXp": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "QualityGradeDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "QualityGradeDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "minQuality": {
+          "type": "number",
+          "default": 0.0
+        },
+        "order": {
+          "type": "number",
+          "default": 100
+        }
+      }
+    },
+    "ThoughtDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "ThoughtDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "moodOffset": {
+          "type": "number",
+          "default": 0.0
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "condition",
+            "memory"
+          ],
+          "default": "condition"
+        },
+        "condition": {
+          "type": "string",
+          "default": ""
+        },
+        "threshold": {
+          "type": "number",
+          "default": 0.0
+        },
+        "group": {
+          "type": "string",
+          "default": ""
+        },
+        "duration": {
+          "type": "number",
+          "default": 0.0
+        },
+        "stackLimit": {
+          "type": "number",
+          "default": 1
+        },
+        "stackFactor": {
+          "type": "number",
+          "default": 0.75
+        }
+      }
+    },
+    "ThermalRuleDef": {
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "ThermalRuleDef"
+        },
+        "heatPerSource": {
+          "type": "number",
+          "default": 4.0
+        },
+        "conductionShare": {
+          "type": "number",
+          "default": 0.18
+        },
+        "exteriorCoolPerWall": {
+          "type": "number",
+          "default": 1.5
+        },
+        "maxConductionC": {
+          "type": "number",
+          "default": 12.0
+        },
+        "minC": {
+          "type": "number",
+          "default": -270.0
+        },
+        "maxC": {
+          "type": "number",
+          "default": 120.0
+        },
+        "ignitionC": {
+          "type": "number",
+          "default": 60.0,
+          "doc": "自燃温度（°C）；舱温达到即开始灼烧舱内可燃设施"
+        },
+        "ignitionDamagePerSec": {
+          "type": "number",
+          "default": 0.5,
+          "doc": "自燃每秒对可燃设施造成的伤害"
+        },
+        "ventShare": {
+          "type": "number",
+          "default": 0.9,
+          "doc": "通风孔两侧舱的温差交换强度（0–1），远高于普通 conductionShare"
+        },
+        "doubleWallFactor": {
+          "type": "number",
+          "default": 0.5,
+          "doc": "双层墙温差折半系数：隔墙外侧仍为墙时，传导与暴露均乘此值"
         }
       }
     }

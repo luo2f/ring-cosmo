@@ -31,6 +31,14 @@ func mood_offset() -> float:
 	return float(def.get_field("moodOffset", 0.0)) if def != null else 0.0
 
 
+## 疼痛强度 0–1（wiki 四档：1%/15%/40%/80% 的百分制换算）。
+## 从本阶段起疼痛只经 ThoughtSystem 变成想法，不再由 moodOffset 直接计入心情，
+## 避免同一处损伤被扣两次。HediffDef.moodOffset 保留给面板/其它非疼痛效果。
+## severity 目前等于 triggerBelow（阈值而非病情严重度），故不参与疼痛计算。
+func pain() -> float:
+	return clampf(float(def.get_field("pain", 0.0)), 0.0, 1.0) if def != null else 0.0
+
+
 ## 该 hediff 的触发条件在当前需求下是否仍成立。
 func still_triggered(needs: Dictionary) -> bool:
 	if def == null:

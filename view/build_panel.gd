@@ -660,6 +660,23 @@ func _detail_lines(def: RingDef) -> PackedStringArray:
 	var capacity := float(def.get_field("capacity", 0.0))
 	if capacity > 0.0:
 		out.append("容量 %.0f" % capacity)
+	var heat := float(def.get_field("heatOutput", 0.0))
+	if heat > 0.0:
+		var tr := db.get_def("ThermalRules") if db != null else null
+		var per := float(tr.get_field("heatPerSource", 4.0)) if tr != null else 4.0
+		out.append("热源 %d 档（目标温度 +%.0f°C）" % [int(round(heat)), heat * per])
+	var insul := float(def.get_field("insulation", 0.0))
+	if insul > 0.0:
+		out.append("隔热 %d%%" % int(round(insul * 100.0)))
+	var beauty := float(def.get_field("beauty", 0.0))
+	if not is_equal_approx(beauty, 0.0):
+		out.append("美观 %+d" % int(round(beauty)))
+	if bool(def.get_field("vent", false)):
+		out.append("通风孔：两侧舱快速均温，仍阻断通行")
+	if bool(def.get_field("flammable", false)):
+		var tr := db.get_def("ThermalRules") if db != null else null
+		var ic := float(tr.get_field("ignitionC", 60.0)) if tr != null else 60.0
+		out.append("可燃：舱温 ≥%d°C 时自燃" % int(round(ic)))
 	var cost: Dictionary = def.get_field("buildCost", {})
 	if not cost.is_empty():
 		var parts := PackedStringArray()

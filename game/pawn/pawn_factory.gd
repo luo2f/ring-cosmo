@@ -31,8 +31,31 @@ static func generate_crew(database: DefDatabase, seed_value: int) -> Array[Pawn]
 		_randomize_appearance(pawn, pool, rng)
 		_randomize_traits(pawn, database, rng)
 		randomize_abilities(pawn, database, rng, pool)
+		_randomize_interests(pawn, database, rng)
 		crew.append(pawn)
 	return crew
+
+
+## 按 SkillRuleDef.interestWeights 给每条能力轴抽学习兴趣档（0/1/2）。
+## 只写独立字段，不碰 abilities，生成总和自检不受影响。
+static func _randomize_interests(pawn: Pawn, database: DefDatabase,
+		rng: RandomNumberGenerator) -> void:
+	var rules := database.get_def("SkillRules")
+	var weights: Array = rules.get_field("interestWeights", [60, 30, 10]) \
+		if rules != null else [60, 30, 10]
+	var total := 0
+	for w in weights:
+		total += int(w)
+	for key in pawn.abilities.keys():
+		var roll := rng.randi_range(1, maxi(1, total))
+		var acc := 0
+		var pick := 0
+		for i in range(weights.size()):
+			acc += int(weights[i])
+			if roll <= acc:
+				pick = i
+				break
+		pawn.ability_interest[str(key)] = clampi(pick, 0, 2)
 
 
 ## 属性围绕种族+身份基准浮动，再把总和校正回基准：单项不限，总点数不增加。
@@ -61,6 +84,8 @@ static func randomize_abilities(pawn: Pawn, database: DefDatabase,
 			pawn.abilities[key] = int(pawn.abilities[key]) - 1
 			delta += 1
 		passes += 1
+	# 属性抖动发生在 Pawn.create 之后，真实等级必须跟着重建，否则成长会基于旧基准。
+	pawn.ability_levels = pawn.abilities.duplicate()
 	_rebuild_claims(pawn, database)
 
 

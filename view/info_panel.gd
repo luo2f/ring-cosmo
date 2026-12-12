@@ -516,9 +516,12 @@ func _ability_lines(pawn: Pawn) -> PackedStringArray:
 			var pair: Array = ABILITY_LABELS[i]
 			var key := str(pair[1])
 			var value := pawn.get_raw_ability(key) if true_data else pawn.get_display_ability(key)
-			parts.append("%s %4.1f" % [str(pair[0]), value])
+			var marks := ["", " †", " ‡"]
+			parts.append("%s %4.1f%s" % [
+				str(pair[0]), value, str(marks[clampi(pawn.interest_of(key), 0, 2)])])
 			i += 1
 		out.append("　".join(parts))
+	out.append("火炬 † 好奇 ‡ 狂热；宣称值在生成时固化，不随成长更新")
 	out.append("移动速度 %.2f" % pawn.move_speed)
 	# 图8 的「最低/最高舒适温度」：取自 RaceDef，不写死
 	if pawn.kind_def != null:
@@ -543,6 +546,16 @@ func _ability_lines(pawn: Pawn) -> PackedStringArray:
 		out.append("特质 %s" % "、".join(names))
 	if not true_data:
 		out.append("实测值需靠长期表现推断")
+	out.append("心情 %d%% → 目标 %d%%　%s%s" % [
+		int(round(pawn.mood * 100.0)), int(round(pawn.mood_target * 100.0)), pawn.mood_state,
+		"　睡眠锁定" if pawn.mood_locked else ""])
+	if pawn.active_thoughts.is_empty():
+		out.append("想法 无")
+	for entry in pawn.active_thoughts:
+		var remaining := float(entry.get("remaining", 0.0))
+		var tail := "" if remaining <= 0.0 else "（%d 秒）" % int(round(remaining))
+		out.append("　%s %+.2f%s" % [str(entry.get("label", "")),
+			float(entry.get("mood", 0.0)), tail])
 	return out
 
 

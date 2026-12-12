@@ -56,6 +56,11 @@ def main():
     races = load("defs/pawns/races.json")
     hediffs = load("defs/pawns/hediffs.json")
     work_types = load("defs/pawns/work_types.json")
+    skill_rules = load("defs/core/skill_rules.json")
+    rules = skill_rules[0] if skill_rules else {}
+    thermal_rules = load("defs/core/thermal_rules.json")
+    trules = thermal_rules[0] if thermal_rules else {}
+    thoughts = load("defs/core/thoughts.json")
 
     step = const("view/game_screen.gd", "STEP_SECONDS")
     decay_scale = const("view/game_screen.gd", "NEED_DECAY_SCALE")
@@ -85,7 +90,15 @@ def main():
     add("| 模拟步长 | %s 秒（%d Hz） | `game_screen.STEP_SECONDS` |" % (
         fmt(step, 4), int(round(1.0 / step))))
     add("| 需求衰减系数 | %s | `game_screen.NEED_DECAY_SCALE` |" % fmt(decay_scale, 3))
-    add("| 建造基础速率 | %s 工时/秒 × 有效建造属性 | `game_screen.BUILD_RATE` |" % fmt(build_rate))
+    add("| 建造基础速率 | %s 工时/秒 × 速度倍率 | `game_screen.BUILD_RATE` |" % fmt(build_rate))
+    add("| 建造速度倍率 | %s + %s × 等级（0 级 %s / 10 级 %s / 20 级 %s） | `SkillRuleDef` |" % (
+        fmt(float(rules.get("speedBase", 0.75)), 2),
+        fmt(float(rules.get("speedPerLevel", 0.025)), 3),
+        fmt(float(rules.get("speedBase", 0.75)), 2),
+        fmt(float(rules.get("speedBase", 0.75)) + 10 * float(rules.get("speedPerLevel", 0.025)), 2),
+        fmt(float(rules.get("speedBase", 0.75)) + 20 * float(rules.get("speedPerLevel", 0.025)), 2)))
+    add("| 建造经验 | %s 经验/工时（按实际推进量给） | `SkillRuleDef.xpPerWork` |" % (
+        fmt(float(rules.get("xpPerWork", 16.0)), 0)))
     add("| 拆除返还比例 | %d%% | `game_screen.DEMOLISH_REFUND` |" % int(round((refund or 0) * 100)))
     add("| 游戏天 | %s ticks = %s 现实秒（约 %s 分钟） | `world_clock.TICKS_PER_DAY` |" % (
         fmt(ticks_per_day, 0), fmt(ticks_per_day * step, 0), fmt(ticks_per_day * step / 60.0, 1)))
@@ -97,8 +110,23 @@ def main():
     add("| 氧气供给 | 管道房间不降，每秒 +0.004 回升；死管（未连供氧设施）照常衰减 | `game_screen.OXYGEN_RESUPPLY_RATE` |")
     add("| 一格边长 | %s 米 | `locomotion.METERS_PER_CELL` |" % fmt(meters))
     add("| 气泡停留 | 语音时长 + 0.7 秒 | `speech_layer.HOLD` |")
-    add("| 舱内温度 | 20°C（供氧）/ −40°C（失压） | `temperature.gd` |")
+    add("| 舱内温度 | 供氧舱目标 20°C / 失压舱 −40°C，叠加热源与舱间传导 | `ThermalRuleDef` |")
     add("| 舱外温度 | −270°C（宇宙背景 2.7K） | `temperature.gd` |")
+    add("| 热源升温 | %s °C/档 × 结构 `heatOutput` | `ThermalRuleDef.heatPerSource` |" % (
+        fmt(float(trules.get("heatPerSource", 4.0)), 1)))
+    add("| 舱间传导 | 邻舱温差 × %s × (1−隔热)，夹 ±%s °C | `ThermalRuleDef` |" % (
+        fmt(float(trules.get("conductionShare", 0.18)), 2),
+        fmt(float(trules.get("maxConductionC", 12.0)), 0)))
+    add("| 外墙失温 | 每等效暴露格 −%s °C | `ThermalRuleDef.exteriorCoolPerWall` |" % (
+        fmt(float(trules.get("exteriorCoolPerWall", 1.5)), 1)))
+    add("| 通风孔均温 | 两侧舱温差 × %s（远高于普通传导） | `ThermalRuleDef.ventShare` |" % (
+        fmt(float(trules.get("ventShare", 0.9)), 2)))
+    add("| 双层墙温差折半 | 隔墙外侧仍为墙 → 传导/暴露 × %s | `ThermalRuleDef.doubleWallFactor` |" % (
+        fmt(float(trules.get("doubleWallFactor", 0.5)), 2)))
+    add("| 自燃温度 | 舱温 ≥ %s °C 开始灼烧可燃设施 | `ThermalRuleDef.ignitionC` |" % (
+        fmt(float(trules.get("ignitionC", 60.0)), 0)))
+    add("| 自燃伤害 | 每秒 %s 点（每 tick 最多焚毁一件） | `ThermalRuleDef.ignitionDamagePerSec` |" % (
+        fmt(float(trules.get("ignitionDamagePerSec", 0.5)), 2)))
     add("| 温度舒适区间 | 15~26°C（人类） | `RaceDef.comfortMin/comfortMax` |")
     add("")
     add("**实际每秒衰减 = `decayRate` × %s**，下表已换算。" % fmt(decay_scale, 3))
@@ -158,8 +186,9 @@ def main():
     add("")
     add("| 设施 | 造价 | 工时 | 建完耗时 | 质量 | 电耗 | 容量 | 可通行 |")
     add("|---|---|---|---|---|---|---|---|")
-    nominal = 10.0  # 人类基准建造属性
-    speed = (build_rate or 0) * nominal
+    nominal_level = 10.0  # 人类基准建造等级
+    speed = (build_rate or 0) * (float(rules.get("speedBase", 0.75))
+        + float(rules.get("speedPerLevel", 0.025)) * nominal_level)
     for s in structures:
         cost = s.get("buildCost") or {}
         cost_text = "、".join("%s×%s" % (k, fmt(float(v), 0)) for k, v in cost.items()) or "—"
@@ -188,8 +217,8 @@ def main():
     add("移动是连续推进（`Locomotion.step`），一 tick 走 %s 米；视图按 30 Hz 数据做固定步长插值，"
         "逐帧位移恒定。格子只用于寻路与占用，不限制人站在哪里。" % fmt(walk_speed * (step or 1.0 / 30.0), 3))
     add("")
-    add("建完耗时按名义属性 %s 算（%s 工时/秒）；实际受工作优先级、状态效果与移动时间影响。" % (
-        fmt(nominal, 0), fmt(speed, 1)))
+    add("建完耗时按名义等级 %s 算（%s 工时/秒）；实际受速度曲线、状态效果与移动时间影响。" % (
+        fmt(nominal_level, 0), fmt(speed, 1)))
     add("")
 
     # ---- 5 单位 ----
@@ -277,8 +306,60 @@ def main():
         int(60 / 2), int(60 / 20)))
     add("- **一座床**：2 材料、40 工时，名义 %s 秒建完。" % fmt(40.0 / speed, 1))
     add("")
+    add("## 技能成长与建造品质")
+    add("")
+    xp_table = rules.get("xpTable", [])
+    xp_per_work = float(rules.get("xpPerWork", 16.0))
+    add("- **经验表**：RimWorld 21 级累计表，0 级 0 → 20 级 %s 经验；所有能力轴共用。" % (
+        fmt(float(xp_table[-1]), 0) if xp_table else "—"))
+    if xp_table and xp_per_work > 0:
+        for lvl in (6, 10, 20):
+            need = float(xp_table[lvl]) / xp_per_work
+            add("- **%d 级**：%s 工时 ≈ %s 个中等结构（工时 60），按基准 0 级起算。" % (
+                lvl, fmt(need, 0), fmt(need / 60.0, 0)))
+    interest_xp = rules.get("interestXp", [0.35, 1.0, 1.5])
+    add("- **学习兴趣**：无 ×%s / 好奇 ×%s / 狂热 ×%s，只影响经验倍率，不影响工作速度。" % (
+        fmt(float(interest_xp[0]), 2), fmt(float(interest_xp[1]), 2), fmt(float(interest_xp[2]), 2)))
+    add("- **建造品质**：%s + %s × 等级 ± %s，夹 [%s, %s]；只对带 `restoreNeeds` 的设施生效，"
+        "需求恢复速率等比例缩放。" % (
+            fmt(float(rules.get("qualityBase", 0.75)), 2),
+            fmt(float(rules.get("qualityPerLevel", 0.025)), 3),
+            fmt(float(rules.get("qualityJitter", 0.08)), 2),
+            fmt(float(rules.get("qualityMin", 0.6)), 2),
+            fmt(float(rules.get("qualityMax", 1.2)), 2)))
+    add("- **品质档位**：粗糙 <0.85 / 普通 0.85 / 良好 0.95 / 优良 1.05 / 卓越 1.15。")
+    add("- **不做**：日经验上限、10 级以上衰减、品质影响容量；兴趣加成心情已在第 3 阶段补上。")
+    add("")
+    add("## 想法与心情")
+    add("")
+    offsets = [float(t.get("moodOffset", 0.0)) for t in thoughts]
+    if offsets:
+        add("- **想法条目**：%d 条 `ThoughtDef`，心情偏移 %+.2f ~ %+.2f（0–1 制，RimWorld 100 制 ÷100）。" % (
+            len(offsets), min(offsets), max(offsets)))
+    add("- **同组互斥**：同 `group` 只取 |mood| 最大的一条；组内多层按 `stackFactor` 递减，最多 `stackLimit` 层（默认 0.75）。")
+    smooth = const("view/game_screen.gd", "MOOD_SMOOTH_RATE") or 0.05
+    add("- **心情平滑**：目标心情立即变动，当前心情以 %s /秒逼近（约 %s 秒走完 1.0）。" % (
+        fmt(smooth, 2), fmt(1.0 / smooth, 0)))
+    add("- **崩溃临界**：轻度 %s / 中度 %s / 重度 %s，只做提示，不触发事件。" % (
+        fmt(const("view/game_screen.gd", "BREAK_MINOR") or 0.35, 2),
+        fmt(const("view/game_screen.gd", "BREAK_MAJOR") or 0.20, 2),
+        fmt(const("view/game_screen.gd", "BREAK_EXTREME") or 0.05, 2)))
+    add("- **美观 6 档**：舱美观 = 0.5 + (Σ 设施 `beauty`/舱格数)×0.5，阈值 0.85/0.70/0.58/0.42/0.30/0.15，"
+        "心情 %+.2f ~ %+.2f（同组 `beauty` 取最强）。" % (0.15, -0.15))
+    add("- **社交 3 条**：有人作伴 +0.03（同舱≥1）、孤身入眠 −0.04（睡着且同舱 0 人）、"
+        "拥挤不堪 −0.05（同舱≥5）；同组 `social` 取最强。")
+    add("- **疼痛 4 档**：全身疼痛 = Σ `HediffDef.pain`，阈值 0.01/0.15/0.40/0.80，"
+        "心情 −0.05/−0.10/−0.15/−0.20；**hediff.moodOffset 不再直接计入心情**，避免双重扣分。")
+    add("- **睡眠补正不计衣物**：`sleep_cold` / `sleep_hot` 用不含保暖的体感温度判定（wiki 同规则）。")
+    add("- **睡眠时心情条锁定**：睡着时 mood / mood_target / mood_state 全部冻结，醒来恢复平滑；"
+        "活跃想法照常刷新供面板显示。")
+    add("- **自燃**：舱温 ≥ ignitionC 时按 `StructureDef.flammable` 逐 tick 灼烧，焚毁后消息 + `OnFire` 记忆想法。")
+    add("- **不做**：美观/社交/疼痛想法的记忆型事件（滚床单、美言、羞辱等）、精神崩溃事件、灵感事件、"
+        "火势蔓延与乘员着火、屋顶分类、食物冷藏、中暑/低温症。")
+    add("")
+
     add("调参建议：改 `decayRate` 动整体节奏，改 `seekBelow` 动「什么时候去」，"
-        "改 `restoreNeeds` 动「回多快」，三者互不影响。")
+        "改 `restoreNeeds` 动「回多快」，改 `xpPerWork` 动成长速度，四者互不影响。")
     add("")
 
     with io.open(OUT, "w", encoding="utf-8", newline="\n") as f:

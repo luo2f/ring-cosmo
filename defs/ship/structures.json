@@ -29,7 +29,8 @@
     "restoreNeeds": {
       "Oxygen": 0.3
     },
-    "useVerb": "operate"
+    "useVerb": "operate",
+    "heatOutput": 1
   },
   {
     "def_type": "StructureDef",
@@ -61,7 +62,8 @@
     "restoreNeeds": {
       "Comfort": 0.25
     },
-    "useVerb": "operate"
+    "useVerb": "operate",
+    "heatOutput": 1
   },
   {
     "def_type": "StructureDef",
@@ -92,7 +94,9 @@
       "Rest": 0.003,
       "Comfort": 0.06
     },
-    "useVerb": "sleep"
+    "useVerb": "sleep",
+    "beauty": 1,
+    "flammable": true
   },
   {
     "def_type": "StructureDef",
@@ -121,7 +125,9 @@
     "uiOrder": 10,
     "useFor": 0.0,
     "restoreNeeds": {},
-    "useVerb": "operate"
+    "useVerb": "operate",
+    "beauty": 1,
+    "flammable": true
   },
   {
     "def_type": "StructureDef",
@@ -150,7 +156,9 @@
     "uiOrder": 20,
     "useFor": 0.0,
     "restoreNeeds": {},
-    "useVerb": "operate"
+    "useVerb": "operate",
+    "beauty": 1,
+    "flammable": true
   },
   {
     "def_type": "StructureDef",
@@ -182,7 +190,9 @@
     "restoreNeeds": {
       "Hunger": 0.38
     },
-    "useVerb": "operate"
+    "useVerb": "operate",
+    "heatOutput": 2,
+    "beauty": -1
   },
   {
     "def_type": "StructureDef",
@@ -215,7 +225,8 @@
     "restoreNeeds": {
       "Hunger": 0.45
     },
-    "useVerb": "use"
+    "useVerb": "use",
+    "flammable": true
   },
   {
     "def_type": "StructureDef",
@@ -243,7 +254,9 @@
     "category": "CatPower",
     "uiOrder": 10,
     "useFor": 0.0,
-    "useVerb": "use"
+    "useVerb": "use",
+    "heatOutput": 3,
+    "beauty": -3
   },
   {
     "def_type": "StructureDef",
@@ -271,7 +284,9 @@
     "category": "CatShip",
     "uiOrder": 30,
     "useFor": 0.0,
-    "useVerb": "use"
+    "useVerb": "use",
+    "heatOutput": 2,
+    "beauty": -2
   },
   {
     "def_type": "StructureDef",
@@ -299,7 +314,8 @@
     "category": "CatSecurity",
     "uiOrder": 10,
     "useFor": 0.0,
-    "useVerb": "use"
+    "useVerb": "use",
+    "beauty": -1
   },
   {
     "def_type": "StructureDef",
@@ -328,7 +344,9 @@
     "category": "CatStorage",
     "uiOrder": 10,
     "useFor": 0.0,
-    "useVerb": "use"
+    "useVerb": "use",
+    "beauty": -1,
+    "flammable": true
   },
   {
     "def_type": "StructureDef",
@@ -357,7 +375,9 @@
     "category": "CatStorage",
     "uiOrder": 20,
     "useFor": 0.0,
-    "useVerb": "use"
+    "useVerb": "use",
+    "beauty": -2,
+    "flammable": true
   },
   {
     "def_type": "StructureDef",
@@ -389,7 +409,9 @@
     "category": "CatStorage",
     "uiOrder": 30,
     "useFor": 0.0,
-    "useVerb": "use"
+    "useVerb": "use",
+    "beauty": -1,
+    "flammable": true
   },
   {
     "def_type": "StructureDef",
@@ -411,7 +433,8 @@
     ],
     "category": "CatStructure",
     "layer": "wall",
-    "uiOrder": 10
+    "uiOrder": 10,
+    "insulation": 0.9
   },
   {
     "def_type": "StructureDef",
@@ -433,7 +456,8 @@
     ],
     "category": "CatStructure",
     "layer": "door",
-    "uiOrder": 20
+    "uiOrder": 20,
+    "insulation": 0.4
   },
   {
     "def_type": "StructureDef",
@@ -484,6 +508,28 @@
       "Joy": 0.12,
       "Comfort": 0.02
     },
-    "useVerb": "use"
+    "useVerb": "use",
+    "beauty": 3,
+    "flammable": true
+  },
+  {
+    "def_type": "StructureDef",
+    "defName": "Vent",
+    "label": "def.StructureDef.Vent.label",
+    "category": "CatStructure",
+    "layer": "wall",
+    "size": [
+      1,
+      1
+    ],
+    "buildCost": {
+      "materials": 2
+    },
+    "workAmount": 20,
+    "passable": false,
+    "insulation": 0.0,
+    "vent": true,
+    "beauty": 0,
+    "uiOrder": 2850
   }
 ]
