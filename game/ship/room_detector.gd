@@ -12,8 +12,13 @@ var cell_to_room: Dictionary = {}   # Vector2i -> room index
 var room_links: Array[Dictionary] = []
 ## 每间舱等效暴露外墙数（Σ 1−insulation，真空邻格记 1.0）；双层墙方向折半。
 var room_exposure: Dictionary = {}
-## 每间舱美观 0–1：Σ 舱内设施 beauty（origin 去重）/ 舱格数 → 密度，再映射到 0.5 中性。
+## 每间舱美观 0–1：四因子综合（基础美观 × 材质乘数 × 耐久 × 同舱乘区）。
 var room_beauty: Dictionary = {}
+## 舱体破损：墙或基架被烧毁的格按 4 邻域归属到舱 index。
+## 显式标记，不靠 wall="" 推断（墙被清空反而会让 is_room_cell 把该格算成舱内开放格）。
+var room_breached: Dictionary = {}
+## 每间舱当前燃烧格数，供 TemperatureModel 计入火势产热。
+var room_fire_count: Dictionary = {}
 
 
 func _init(target: FrameGrid = null) -> void:
@@ -30,6 +35,8 @@ func recompute() -> void:
 	room_links.clear()
 	room_exposure.clear()
 	room_beauty.clear()
+	room_breached.clear()
+	room_fire_count.clear()
 	if grid == null:
 		return
 	var seeds: Array = []
@@ -51,6 +58,63 @@ func recompute() -> void:
 			"primary": _primary_function(group)
 		})
 	_build_links()
+	_build_breach()
+	_build_beauty()
+
+
+## 破舱标记按格坐标迁移：墙/基架格本身不在 room cells 里，
+## 取该格 4 邻域中属于舱内的格子，把对应舱标记为破舱。
+## 舱室重建后 room index 会变，因此每次 recompute 都从格标记重新聚合。
+func _build_breach() -> void:
+	if grid == null:
+		return
+	for at in grid.breached_cells():
+		var base := at as Vector2i
+		for dir in GridFlood.OFFSETS:
+			var r := int(cell_to_room.get(base + dir, -1))
+			if r >= 0:
+				room_breached[r] = true
+
+
+## 该格所属舱 index：舱内格直接查；墙/基架格不在 room cells 里，取 4 邻域第一间舱。
+func room_index_for(at: Vector2i) -> int:
+	var direct := int(cell_to_room.get(at, -1))
+	if direct >= 0:
+		return direct
+	for dir in GridFlood.OFFSETS:
+		var near := int(cell_to_room.get(at + dir, -1))
+		if near >= 0:
+			return near
+	return -1
+
+
+## 破舱立即生效：不重算房间（几何未变），只打舱标记，供温度与供氧读。
+func mark_breached_room(index: int) -> void:
+	if index >= 0:
+		room_breached[index] = true
+
+
+## 每 tick 由主循环刷新燃烧格数（破舱/灭火后归零），供温度模型读。
+func refresh_fire_count() -> void:
+	room_fire_count.clear()
+	if grid == null:
+		return
+	for at in grid.fire_cells():
+		var r := int(cell_to_room.get(at, -1))
+		if r >= 0:
+			room_fire_count[r] = int(room_fire_count.get(r, 0)) + 1
+		else:
+			# 墙/基架格不属于任何舱：归到 4 邻域里第一间舱
+			for dir in GridFlood.OFFSETS:
+				var near := int(cell_to_room.get((at as Vector2i) + dir, -1))
+				if near >= 0:
+					room_fire_count[near] = int(room_fire_count.get(near, 0)) + 1
+					break
+
+
+## 美观随耐久下降会变，但耐久变化不触发 recompute；按需单独重算。
+func refresh_beauty() -> void:
+	room_beauty.clear()
 	_build_beauty()
 
 
@@ -147,14 +211,18 @@ func _def(cell: Dictionary) -> RingDef:
 	return grid.db.get_def(name)
 
 
-## 舱室美观：Σ beauty（按 origin 去重）/ 舱格数 = 密度，映射到以 0.5 为中性的 0–1。
-## wiki 的 85/70/58/… 是美观条百分比；本作无美观条，用密度线性映射，阈值同值。
+## 四因子美观（第 6 阶段）：
+##   单设施 = beautyBase × 材质.beautyMult × 耐久度 × 同舱其他建筑乘区连乘
+##   耐久度 = hp.structure / StructureDef.hp；乘区 Π beautyAura 夹在 0.6~1.8
+##   舱室   = clamp(0.5 + (Σ 单设施 / 舱格数) × 0.5, 0, 1)
+## 按 origin 去重，乘区排除自身；零美观设施仍参与乘区。
 func _build_beauty() -> void:
 	if grid == null or grid.db == null:
 		return
+	var db := grid.db
 	for i in range(rooms.size()):
 		var group: Array = rooms[i]["cells"]
-		var total := 0.0
+		var items: Array[Dictionary] = []
 		var seen: Dictionary = {}
 		for cell in group:
 			var at := cell as Vector2i
@@ -165,9 +233,28 @@ func _build_beauty() -> void:
 			var name := grid.structure_name_at(origin)
 			if name.is_empty():
 				continue
-			var def := grid.db.get_def(name)
-			if def != null:
-				total += float(def.get_field("beauty", 0.0))
+			var def := db.get_def(name)
+			if def == null:
+				continue
+			var mat_mult := 1.0
+			var mat := db.get_def(str(def.get_field("material", "")))
+			if mat != null:
+				mat_mult = float(mat.get_field("beautyMult", 1.0))
+			items.append({
+				"base": float(def.get_field("beauty", 0.0)),
+				"mult": mat_mult,
+				"durability": grid.hp_ratio(origin, "structure"),
+				"aura": clampf(float(def.get_field("beautyAura", 1.0)), 0.1, 2.0),
+			})
+		var total := 0.0
+		for j in range(items.size()):
+			var aura_product := 1.0
+			for k in range(items.size()):
+				if k != j:
+					aura_product *= float(items[k]["aura"])
+			aura_product = clampf(aura_product, 0.6, 1.8)
+			total += (float(items[j]["base"]) * float(items[j]["mult"])
+				* float(items[j]["durability"]) * aura_product)
 		var density := total / maxf(1.0, float(group.size()))
 		room_beauty[i] = clampf(0.5 + density * 0.5, 0.0, 1.0)
 

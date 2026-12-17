@@ -475,6 +475,22 @@
         },
         "buildCost": {
           "type": "object"
+        },
+        "material": {
+          "type": "string",
+          "ref": "MaterialDef",
+          "default": "Steel",
+          "doc": "材质"
+        },
+        "flammable": {
+          "type": "boolean",
+          "default": false,
+          "doc": "是否可点燃"
+        },
+        "ignitionC": {
+          "type": "number",
+          "default": 60.0,
+          "doc": "燃点（°C），按材质填"
         }
       }
     },
@@ -505,6 +521,22 @@
         "mass": {
           "type": "number",
           "default": 0
+        },
+        "material": {
+          "type": "string",
+          "ref": "MaterialDef",
+          "default": "Steel",
+          "doc": "材质"
+        },
+        "flammable": {
+          "type": "boolean",
+          "default": false,
+          "doc": "是否可点燃"
+        },
+        "ignitionC": {
+          "type": "number",
+          "default": 60.0,
+          "doc": "燃点（°C），按材质填"
         }
       }
     },
@@ -535,6 +567,22 @@
         "sealIntegrity": {
           "type": "boolean",
           "default": true
+        },
+        "material": {
+          "type": "string",
+          "ref": "MaterialDef",
+          "default": "Steel",
+          "doc": "材质"
+        },
+        "flammable": {
+          "type": "boolean",
+          "default": false,
+          "doc": "是否可点燃"
+        },
+        "ignitionC": {
+          "type": "number",
+          "default": 60.0,
+          "doc": "燃点（°C），按材质填"
         }
       }
     },
@@ -565,6 +613,22 @@
         "openCloseTime": {
           "type": "number",
           "default": 0.5
+        },
+        "material": {
+          "type": "string",
+          "ref": "MaterialDef",
+          "default": "Steel",
+          "doc": "材质"
+        },
+        "flammable": {
+          "type": "boolean",
+          "default": false,
+          "doc": "是否可点燃"
+        },
+        "ignitionC": {
+          "type": "number",
+          "default": 60.0,
+          "doc": "燃点（°C），按材质填"
         }
       }
     },
@@ -821,6 +885,27 @@
           "type": "boolean",
           "default": false,
           "doc": "通风孔；作为墙格阻断房间连通，但两侧舱以 ventShare 快速交换温度"
+        },
+        "material": {
+          "type": "string",
+          "ref": "MaterialDef",
+          "default": "Steel",
+          "doc": "材质，决定美观乘数、造价资源与燃点"
+        },
+        "ignitionC": {
+          "type": "number",
+          "default": 60.0,
+          "doc": "本建筑燃点（°C），按材质填；概率式点燃的温度基准显式写在建筑属性里"
+        },
+        "hp": {
+          "type": "number",
+          "default": 100.0,
+          "doc": "设施耐久上限；格级 hp.structure 初值，耐久度 = 当前/上限"
+        },
+        "beautyAura": {
+          "type": "number",
+          "default": 1.0,
+          "doc": "对其他建筑美观的乘区贡献；同舱按 origin 去重连乘，夹在 0.6~1.8"
         }
       }
     },
@@ -1653,18 +1738,9 @@
           "type": "number",
           "default": -270.0
         },
-        "maxC": {
-          "type": "number",
-          "default": 120.0
-        },
-        "ignitionC": {
-          "type": "number",
-          "default": 60.0,
-          "doc": "自燃温度（°C）；舱温达到即开始灼烧舱内可燃设施"
-        },
         "ignitionDamagePerSec": {
           "type": "number",
-          "default": 0.5,
+          "default": 8.0,
           "doc": "自燃每秒对可燃设施造成的伤害"
         },
         "ventShare": {
@@ -1676,6 +1752,70 @@
           "type": "number",
           "default": 0.5,
           "doc": "双层墙温差折半系数：隔墙外侧仍为墙时，传导与暴露均乘此值"
+        },
+        "fireHeatPerStructure": {
+          "type": "number",
+          "default": 2.0,
+          "doc": "每个燃烧格贡献的热源档数（火势正反馈）"
+        },
+        "breachCoolRate": {
+          "type": "number",
+          "default": 20.0,
+          "doc": "破舱后向 SPACE_C 逼近的速率（°C/秒）"
+        },
+        "ignitionChancePerDegree": {
+          "type": "number",
+          "default": 0.02,
+          "doc": "概率式点燃：每超出燃点 1°C 的每秒点燃概率"
+        },
+        "ignitionChanceMax": {
+          "type": "number",
+          "default": 0.35,
+          "doc": "概率式点燃：单 tick 概率上限"
+        }
+      }
+    },
+    "MaterialDef": {
+      "doc": "材质定义：美观乘数 / 造价资源与倍率 / 燃点（°C）。建筑与船体 Def 显式持有 material 与 ignitionC。",
+      "fields": {
+        "defName": {
+          "type": "string",
+          "required": true,
+          "unique": true
+        },
+        "def_type": {
+          "type": "string",
+          "required": true,
+          "const": "MaterialDef"
+        },
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "beautyMult": {
+          "type": "number",
+          "default": 1.0,
+          "doc": "基础美观度乘数"
+        },
+        "costResource": {
+          "type": "string",
+          "ref": "ItemDef",
+          "default": "materials",
+          "doc": "有效造价所用资源"
+        },
+        "costMult": {
+          "type": "number",
+          "default": 1.0,
+          "doc": "有效造价倍率"
+        },
+        "ignitionC": {
+          "type": "number",
+          "default": 60.0,
+          "doc": "该材质燃点（°C），建筑属性按材质填"
+        },
+        "order": {
+          "type": "number",
+          "default": 100
         }
       }
     }

@@ -151,7 +151,7 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `defs/core/quality_grades.json` | 5 条 `QualityGradeDef`：粗糙 0.0 / 普通 0.85 / 良好 0.95 / 优良 1.05 / 卓越 1.15；label 走 i18n |
 | `game/pawn/skill_growth.gd` | `SkillGrowth`：纯静态换算 `level_of` / `progress` / `interest_multiplier` / `speed_mult` / `quality_of`；无 Node、无状态、不依赖 Def 对象 |
 | `defs/core/thoughts.json` | 38 条 `ThoughtDef`：条件型（需求/舒适/温度四档/睡眠/兴趣/美观六档/社交三条/疼痛四档）与记忆型（建成品质、自燃 `OnFire`）；`moodOffset` 为 0–1 制，同 `group` 互斥，`stackFactor` 默认 0.75 |
-| `defs/core/thermal_rules.json` | `ThermalRuleDef`：`heatPerSource` / `conductionShare` / `ventShare` / `doubleWallFactor` / `exteriorCoolPerWall` / `maxConductionC` / `ignitionC` / `ignitionDamagePerSec` / 温度上下限；热量平衡的唯一数值来源 |
+| `defs/core/thermal_rules.json` | `ThermalRuleDef`：`heatPerSource` / `conductionShare` / `ventShare` / `doubleWallFactor` / `exteriorCoolPerWall` / `maxConductionC` / `minC` / `ignitionChancePerDegree` / `ignitionChanceMax` / `ignitionDamagePerSec` / `fireHeatPerStructure` / `breachCoolRate`；热量与火势的唯一数值来源。第 6 阶段删 `maxC` 与全局 `ignitionC`，改由建筑属性持有燃点 |
 | `game/pawn/thought_system.gd` | `ThoughtSystem`：`evaluate()` 按条件枚举实时判定 + 读 `Pawn.thoughts` 记忆实例；`stacked_total()` 按组内叠加系数求和；纯静态，无 Node |
 
 ### 4.2.2 第 5 阶段字段扩充（美观 / 社交 / 疼痛 / 睡眠锁定 / 自燃 / 通风孔，2026-12-12）
@@ -170,6 +170,25 @@ Python：`C:/Python314/python.exe`（含 Pillow）
 | `game/ship/temperature.gd` | `thermal_rules()` 公开、`hot_rooms()` 自燃判定；`_conduction_delta` 对通风孔换用 `ventShare` |
 | `view/game_screen.gd` | `_step_ignition()` 逐 tick 灼烧可燃设施；`_thought_ctx` 补美观/疼痛/同舱人数/裸体感；`_refresh_mood` 睡眠锁定 |
 | `view/info_panel.gd` / `view/bio_window.gd` / `view/build_panel.gd` | 心情锁定标识；建筑卡片显示美观 / 通风孔 / 可燃 / 自燃阈值 |
+
+### 4.2.3 第 6 阶段新增（材质 / 四因子美观 / 有效造价 / 搬运守恒 / 概率式火势，2026-12-12）
+
+| 文件 | 职责 |
+|---|---|
+| `defs/core/materials.json` | **新建**。5 条 `MaterialDef`（织物 / 聚合物 / 玻璃 / 钢 / 合金）：`beautyMult` / `costResource` / `costMult` / `ignitionC`。材质是美观乘数、造价资源与燃点的唯一来源 |
+| `game/ship/structure_cost.gd` | **新建**。`StructureCost`：静态 `of()` 按材质算有效造价、`missing()` 验料（含队列预留）、`text()` 造价文案。建造扣料 / 消息 / 卡片 / 财富估算的唯一入口，杜绝「扣 materials 退 steel」口径分裂 |
+| `defs/_schema.json` | 注册 `MaterialDef`；`StructureDef` 加 `material` / `ignitionC` / `hp` / `beautyAura`；船体四类 `WallDef` / `FrameDef` / `DoorDef` / `FloorDef` 加 `material` / `flammable` / `ignitionC`；`ThermalRuleDef` 删 `maxC` / `ignitionC`，加 `fireHeatPerStructure` / `breachCoolRate` / `ignitionChancePerDegree` / `ignitionChanceMax` |
+| `defs/ship/structures.json` / `frames.json` / `surfaces.json` | 18 个设施与船体结构补 `material` / `ignitionC` / `hp` / `beautyAura`；墙与基架为 Steel、`flammable=true`（金属燃烧烧毁即漏气），门与地板不进点燃列表 |
+| `game/ship/frame_grid.gd` | 格级 `fire` / `fire_layer` / `breached` 标记；`hp_ratio()` 耐久比例、`heat_damage()` 只打指定层的火损伤、`set_fire()` / `extinguish()` / `fire_cells()` / `breached_cells()` |
+| `game/ship/room_detector.gd` | `room_breached` 破舱聚合（按格坐标迁移，重建不丢）；`room_fire_count` 火势产热计数；`room_index_for()` / `mark_breached_room()` / `refresh_fire_count()` / `refresh_beauty()`；`_build_beauty()` 换四因子公式（基础美观 × 材质乘数 × 耐久 × 同舱乘区） |
+| `game/ship/temperature.gd` | 删 `maxC` 硬天花板；破舱舱目标 −270°C、速率 `breachCoolRate`；燃烧格按 `fireHeatPerStructure` 计入热源；`room_temperature()` 供逐建筑概率判定（删 `hot_rooms`） |
+| `game/ship/build_queue.gd` | 新增 `STATE_HAULING`；job 带 `cost` / `delivered` / `source` |
+| `game/economy/logistics.gd` | `manual_carry` 改静态，供主循环搬运直接调用（`remove_item` + `add_item` 实物守恒） |
+| `game/narrative/wealth_calculator.gd` | 财富估算改走 `StructureCost.of` 有效造价 |
+| `view/game_screen.gd` | `_step_fire()` 概率式点燃 + 火势蔓延 + 破舱灭火闭环（替换 `_step_ignition`）；`_refresh_oxygen_supply` 剔除破舱舱；`_on_world_changed` 重算供氧；`_advance_haul()` / `_find_stock_cell()` / `_find_item_cell()` 仓储→工地搬运守恒链；入队不扣料、完工消耗、取消/作废/拆除不散地返还；删 `DEMOLISH_REFUND`；`DEMO_STOCK` 补 `components` |
+| `view/build_panel.gd` | 造价 / 材质 / 燃点 / 耐久 / 基础美观 / 同舱乘区显示，全部走有效口径 |
+| `view/build_queue_panel.gd` | 搬运状态与「已搬/需求」进度 |
+| `lang/zh_CN.json` / `lang/en.json` | 5 个材质 label |
 
 ### 4.3 game/
 

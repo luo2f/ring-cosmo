@@ -26,7 +26,8 @@ func calculate() -> float:
 			if def == null:
 				continue
 			total += float(def.get_field("mass", 0.0)) * 0.5
-			var cost: Dictionary = def.get_field("buildCost", {})
+			# 有效造价按材质换算，与建造扣料同口径（StructureCost 单一入口）。
+			var cost := StructureCost.of(def, db)
 			for key in cost.keys():
 				total += float(cost[key])
 		var inv: Dictionary = cell["inventory"]

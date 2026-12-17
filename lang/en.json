@@ -197,6 +197,11 @@
     "def.ThoughtDef.PainSevere.label": "Severe pain",
     "def.ThoughtDef.PainExtreme.label": "Agonizing pain",
     "def.ThoughtDef.OnFire.label": "Fire on board",
-    "def.StructureDef.Vent.label": "Vent"
+    "def.StructureDef.Vent.label": "Vent",
+    "def.MaterialDef.Fabric.label": "Fabric",
+    "def.MaterialDef.Polymer.label": "Polymer",
+    "def.MaterialDef.Glass.label": "Glass",
+    "def.MaterialDef.Steel.label": "Steel",
+    "def.MaterialDef.Alloy.label": "Alloy"
   }
 }

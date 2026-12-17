@@ -17,6 +17,7 @@ const COLOR_DIM := Color(0.55, 0.64, 0.75, 1.0)
 const ROW_H := 22.0
 const STATE_NAMES := {
 	"waiting": "待派工",
+	"hauling": "搬运中",
 	"moving": "前往中",
 	"working": "施工中",
 }
@@ -94,6 +95,15 @@ func refresh(jobs: Array, db: DefDatabase, paused: bool = false) -> void:
 		var ratio := clampf(float(job["work_done"]) / maxf(1.0, float(job["work_total"])), 0.0, 1.0)
 		var origin: Vector2i = job["origin"]
 		var line := "%s (%d,%d)　%s %d%%" % [name_text, origin.x, origin.y, state, int(ratio * 100.0)]
+		if str(job["state"]) == "hauling":
+			var cost: Dictionary = job.get("cost", {})
+			var delivered: Dictionary = job.get("delivered", {})
+			var need := 0.0
+			var got := 0.0
+			for key in cost.keys():
+				need += float(cost[key])
+				got += minf(float(cost[key]), float(delivered.get(str(key), 0.0)))
+			line = "%s (%d,%d)　搬运 %.0f/%.0f" % [name_text, origin.x, origin.y, got, need]
 		_rows.add_child(_make_job_row(line, job))
 	if jobs.size() > shown:
 		_rows.add_child(_make_row("…另有 %d 项" % (jobs.size() - shown), COLOR_DIM))
@@ -149,7 +159,7 @@ func _make_job_row(text: String, job: Dictionary) -> HBoxContainer:
 
 	var cancel := Button.new()
 	cancel.text = "×"
-	cancel.tooltip_text = "取消该任务并退回材料"
+	cancel.tooltip_text = "取消该任务；已搬材料留在工地，可复用"
 	cancel.focus_mode = Control.FOCUS_NONE
 	cancel.mouse_filter = Control.MOUSE_FILTER_STOP
 	cancel.custom_minimum_size = Vector2(20.0, ROW_H)

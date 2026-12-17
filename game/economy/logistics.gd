@@ -11,7 +11,7 @@ func configure(database: DefDatabase) -> void:
 	db = database
 
 
-func manual_carry(grid: FrameGrid, from: Vector2i, to: Vector2i,
+static func manual_carry(grid: FrameGrid, from: Vector2i, to: Vector2i,
 		item: String, amount: float) -> float:
 	var taken := grid.remove_item(from, item, amount)
 	if taken > 0.0:

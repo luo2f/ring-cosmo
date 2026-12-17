@@ -7,10 +7,12 @@
     "exteriorCoolPerWall": 1.5,
     "maxConductionC": 12.0,
     "minC": -270.0,
-    "maxC": 120.0,
-    "ignitionC": 60.0,
-    "ignitionDamagePerSec": 0.5,
+    "ignitionDamagePerSec": 8.0,
     "ventShare": 0.9,
-    "doubleWallFactor": 0.5
+    "doubleWallFactor": 0.5,
+    "fireHeatPerStructure": 2.0,
+    "breachCoolRate": 20.0,
+    "ignitionChancePerDegree": 0.02,
+    "ignitionChanceMax": 0.35
   }
 ]

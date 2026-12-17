@@ -218,6 +218,11 @@
     "def.ThoughtDef.PainSevere.label": "身上非常疼",
     "def.ThoughtDef.PainExtreme.label": "疼得要昏厥了",
     "def.ThoughtDef.OnFire.label": "舱内起火",
-    "def.StructureDef.Vent.label": "通风孔"
+    "def.StructureDef.Vent.label": "通风孔",
+    "def.MaterialDef.Fabric.label": "织物",
+    "def.MaterialDef.Polymer.label": "聚合物",
+    "def.MaterialDef.Glass.label": "玻璃",
+    "def.MaterialDef.Steel.label": "钢材",
+    "def.MaterialDef.Alloy.label": "合金"
   }
 }

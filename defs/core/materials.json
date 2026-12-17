@@ -1,0 +1,52 @@
+[
+  {
+    "def_type": "MaterialDef",
+    "defName": "Fabric",
+    "label": "def.MaterialDef.Fabric.label",
+    "beautyMult": 1.25,
+    "costResource": "materials",
+    "costMult": 0.8,
+    "ignitionC": 42.0,
+    "order": 10
+  },
+  {
+    "def_type": "MaterialDef",
+    "defName": "Polymer",
+    "label": "def.MaterialDef.Polymer.label",
+    "beautyMult": 1.1,
+    "costResource": "materials",
+    "costMult": 1.0,
+    "ignitionC": 55.0,
+    "order": 20
+  },
+  {
+    "def_type": "MaterialDef",
+    "defName": "Glass",
+    "label": "def.MaterialDef.Glass.label",
+    "beautyMult": 1.35,
+    "costResource": "components",
+    "costMult": 1.2,
+    "ignitionC": 65.0,
+    "order": 30
+  },
+  {
+    "def_type": "MaterialDef",
+    "defName": "Steel",
+    "label": "def.MaterialDef.Steel.label",
+    "beautyMult": 0.9,
+    "costResource": "steel",
+    "costMult": 1.0,
+    "ignitionC": 72.0,
+    "order": 40
+  },
+  {
+    "def_type": "MaterialDef",
+    "defName": "Alloy",
+    "label": "def.MaterialDef.Alloy.label",
+    "beautyMult": 1.0,
+    "costResource": "steel",
+    "costMult": 1.3,
+    "ignitionC": 82.0,
+    "order": 50
+  }
+]

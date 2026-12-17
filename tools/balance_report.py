@@ -61,6 +61,21 @@ def main():
     thermal_rules = load("defs/core/thermal_rules.json")
     trules = thermal_rules[0] if thermal_rules else {}
     thoughts = load("defs/core/thoughts.json")
+    materials = load("defs/core/materials.json")
+    mat_map = {m["defName"]: m for m in materials}
+
+
+    def effective_cost(s):
+        """与 StructureCost.of 同口径：材质决定资源与倍率。"""
+        base = s.get("buildCost") or {}
+        if not base:
+            return {}
+        raw = sum(float(v) for v in base.values())
+        if raw <= 0:
+            return {}
+        mat = mat_map.get(s.get("material", "Steel"), {})
+        return {mat.get("costResource", "materials"): max(1.0, round(raw * float(mat.get("costMult", 1.0))))}
+
 
     step = const("view/game_screen.gd", "STEP_SECONDS")
     decay_scale = const("view/game_screen.gd", "NEED_DECAY_SCALE")
@@ -71,8 +86,6 @@ def main():
     wander_scale = const("game/pawn/idle_behavior.gd", "WANDER_SPEED_SCALE")
     stride_rad = const("view/pawn_view_layers.gd", "STRIDE_RAD_PER_METER")
     ticks_per_day = const("game/ship/world_clock.gd", "TICKS_PER_DAY")
-    refund = const("view/game_screen.gd", "DEMOLISH_REFUND")
-
     lines = []
     add = lines.append
 
@@ -99,7 +112,7 @@ def main():
         fmt(float(rules.get("speedBase", 0.75)) + 20 * float(rules.get("speedPerLevel", 0.025)), 2)))
     add("| 建造经验 | %s 经验/工时（按实际推进量给） | `SkillRuleDef.xpPerWork` |" % (
         fmt(float(rules.get("xpPerWork", 16.0)), 0)))
-    add("| 拆除返还比例 | %d%% | `game_screen.DEMOLISH_REFUND` |" % int(round((refund or 0) * 100)))
+    add("| 拆除返还 | 无返还（完工时材料已从工地消耗，拆除不再散地生成） | `game_screen._demolish_at` |")
     add("| 游戏天 | %s ticks = %s 现实秒（约 %s 分钟） | `world_clock.TICKS_PER_DAY` |" % (
         fmt(ticks_per_day, 0), fmt(ticks_per_day * step, 0), fmt(ticks_per_day * step / 60.0, 1)))
     add("| 游戏小时 | %s ticks = %s 现实秒 | TICKS_PER_DAY ÷ 24 |" % (
@@ -123,10 +136,16 @@ def main():
         fmt(float(trules.get("ventShare", 0.9)), 2)))
     add("| 双层墙温差折半 | 隔墙外侧仍为墙 → 传导/暴露 × %s | `ThermalRuleDef.doubleWallFactor` |" % (
         fmt(float(trules.get("doubleWallFactor", 0.5)), 2)))
-    add("| 自燃温度 | 舱温 ≥ %s °C 开始灼烧可燃设施 | `ThermalRuleDef.ignitionC` |" % (
-        fmt(float(trules.get("ignitionC", 60.0)), 0)))
-    add("| 自燃伤害 | 每秒 %s 点（每 tick 最多焚毁一件） | `ThermalRuleDef.ignitionDamagePerSec` |" % (
-        fmt(float(trules.get("ignitionDamagePerSec", 0.5)), 2)))
+    add("| 点燃方式 | 概率式：`p/tick = clamp((舱温−建筑 ignitionC) × %s, 0, %s) × 步长`；温度超阈值越多概率越高 | `ThermalRuleDef.ignitionChancePerDegree` / `ignitionChanceMax` |" % (
+        fmt(float(trules.get("ignitionChancePerDegree", 0.02)), 3),
+        fmt(float(trules.get("ignitionChanceMax", 0.35)), 2)))
+    add("| 燃点 | 写在建筑属性 `ignitionC`，按材质填（织物 42 / 聚合物 55 / 玻璃 65 / 钢 72 / 合金 82 °C） | `MaterialDef.ignitionC` → `StructureDef` / `WallDef` / `FrameDef` |")
+    add("| 燃烧伤害 | 每秒 %s 点耐久；墙 / 基架（金属）烧毁即破舱 | `ThermalRuleDef.ignitionDamagePerSec` |" % (
+        fmt(float(trules.get("ignitionDamagePerSec", 8.0)), 1)))
+    add("| 火势产热 | 每燃烧格 %s 档 × 热源系数 → 舱温上升 → 逐级点燃更高燃点材质 | `ThermalRuleDef.fireHeatPerStructure` |" % (
+        fmt(float(trules.get("fireHeatPerStructure", 2.0)), 1)))
+    add("| 破舱失温 | 舱体漏气后目标 −270°C，速率 %s °C/秒；供氧同步失效 → 无氧灭火 | `ThermalRuleDef.breachCoolRate` |" % (
+        fmt(float(trules.get("breachCoolRate", 20.0)), 0)))
     add("| 温度舒适区间 | 15~26°C（人类） | `RaceDef.comfortMin/comfortMax` |")
     add("")
     add("**实际每秒衰减 = `decayRate` × %s**，下表已换算。" % fmt(decay_scale, 3))
@@ -172,7 +191,7 @@ def main():
                 span = float(nd.get("satisfiedAt", 1)) - float(nd.get("seekBelow", 0))
                 if float(value) > 0:
                     longest = max(longest, span / float(value))
-        cost = s.get("buildCost") or {}
+        cost = effective_cost(s)
         cost_text = "、".join("%s×%s" % (k, fmt(float(v), 0)) for k, v in cost.items()) or "—"
         add("| %s | %s 秒 | %s | %s 秒 | %s 秒 | %s |" % (
             s["defName"], fmt(use_for, 0), "、".join(parts), fmt(longest, 1),
@@ -184,13 +203,15 @@ def main():
     # ---- 4 全部设施 ----
     add("## 4 全部设施")
     add("")
-    add("| 设施 | 造价 | 工时 | 建完耗时 | 质量 | 电耗 | 容量 | 可通行 |")
+    add("> 造价列为 `StructureCost.of` 口径：`{材质.costResource : round(buildCost 总量 × 材质.costMult)}`，与建造扣料、取消、财富估算同源。")
+    add("")
+    add("| 设施 | 有效造价 | 工时 | 建完耗时 | 质量 | 电耗 | 容量 | 可通行 |")
     add("|---|---|---|---|---|---|---|---|")
     nominal_level = 10.0  # 人类基准建造等级
     speed = (build_rate or 0) * (float(rules.get("speedBase", 0.75))
         + float(rules.get("speedPerLevel", 0.025)) * nominal_level)
     for s in structures:
-        cost = s.get("buildCost") or {}
+        cost = effective_cost(s)
         cost_text = "、".join("%s×%s" % (k, fmt(float(v), 0)) for k, v in cost.items()) or "—"
         work = float(s.get("workAmount", 0) or 0)
         add("| %s | %s | %s | %s 秒 | %s | %s | %s | %s |" % (
@@ -344,8 +365,9 @@ def main():
         fmt(const("view/game_screen.gd", "BREAK_MINOR") or 0.35, 2),
         fmt(const("view/game_screen.gd", "BREAK_MAJOR") or 0.20, 2),
         fmt(const("view/game_screen.gd", "BREAK_EXTREME") or 0.05, 2)))
-    add("- **美观 6 档**：舱美观 = 0.5 + (Σ 设施 `beauty`/舱格数)×0.5，阈值 0.85/0.70/0.58/0.42/0.30/0.15，"
-        "心情 %+.2f ~ %+.2f（同组 `beauty` 取最强）。" % (0.15, -0.15))
+    add("- **美观 6 档**：单设施 = 基础美观 `beauty` × 材质 `beautyMult` × 耐久度(hp/上限) × "
+        "同舱其他建筑 `beautyAura` 连乘(夹 0.6~1.8)；舱美观 = clamp(0.5 + Σ/舱格数 × 0.5, 0, 1)，"
+        "阈值 0.85/0.70/0.58/0.42/0.30/0.15，心情 %+.2f ~ %+.2f（同组 `beauty` 取最强）。" % (0.15, -0.15))
     add("- **社交 3 条**：有人作伴 +0.03（同舱≥1）、孤身入眠 −0.04（睡着且同舱 0 人）、"
         "拥挤不堪 −0.05（同舱≥5）；同组 `social` 取最强。")
     add("- **疼痛 4 档**：全身疼痛 = Σ `HediffDef.pain`，阈值 0.01/0.15/0.40/0.80，"
@@ -353,9 +375,41 @@ def main():
     add("- **睡眠补正不计衣物**：`sleep_cold` / `sleep_hot` 用不含保暖的体感温度判定（wiki 同规则）。")
     add("- **睡眠时心情条锁定**：睡着时 mood / mood_target / mood_state 全部冻结，醒来恢复平滑；"
         "活跃想法照常刷新供面板显示。")
-    add("- **自燃**：舱温 ≥ ignitionC 时按 `StructureDef.flammable` 逐 tick 灼烧，焚毁后消息 + `OnFire` 记忆想法。")
-    add("- **不做**：美观/社交/疼痛想法的记忆型事件（滚床单、美言、羞辱等）、精神崩溃事件、灵感事件、"
-        "火势蔓延与乘员着火、屋顶分类、食物冷藏、中暑/低温症。")
+    add("- **概率式点燃**：每 tick 对每个可燃层算 `p = clamp((舱温 − 建筑 ignitionC) × %s, 0, %s) × 步长`；"
+        "阈值为建筑自身属性（按材质填），代码不写死温度。燃烧格按 %s 点/秒扣耐久并产热。" % (
+            fmt(float(trules.get("ignitionChancePerDegree", 0.02)), 3),
+            fmt(float(trules.get("ignitionChanceMax", 0.35)), 2),
+            fmt(float(trules.get("ignitionDamagePerSec", 8.0)), 1)))
+    add("")
+
+    # ---- 材质与火势 ----
+    add("## 材质、火势与破舱")
+    add("")
+    add("| 材质 | 美观乘数 | 造价资源 | 造价倍率 | 燃点 | 应用 |")
+    add("|---|---|---|---|---|---|")
+    usage = {
+        "Fabric": "床品软装", "Polymer": "储物 / 膏体机", "Glass": "观景窗",
+        "Steel": "墙 / 基架 / 门 / 金属设备", "Alloy": "生命维持设备",
+    }
+    for m in materials:
+        add("| %s | %s | %s | %s | %s °C | %s |" % (
+            m["defName"], fmt(float(m["beautyMult"]), 2), m["costResource"],
+            fmt(float(m["costMult"]), 2), fmt(float(m["ignitionC"]), 0),
+            usage.get(m["defName"], "—")))
+    add("")
+    add("- **金属燃烧**：墙(`HullWall`)与基架(`StandardFrame`/`ReinforcedFrame`)为 Steel，`flammable=true`、"
+        "燃点 %s °C，与金属设备同燃点；烧毁任一格即标记舱体漏气。" % fmt(72, 0))
+    add("- **火势蔓延**：燃烧格每格 %s 档热源 → 舱温上升 → 逐级点燃更高燃点材质（织物→聚合物→玻璃→钢→合金）；"
+        "邻舱经 `conduction_delta` 传导，通风孔走 `ventShare=%s` 加速。" % (
+            fmt(float(trules.get("fireHeatPerStructure", 2.0)), 1),
+            fmt(float(trules.get("ventShare", 0.9)), 2)))
+    add("- **破舱灭火**：漏气舱目标温度直接指 −270°C、速率 %s °C/秒；`_refresh_oxygen_supply` 剔除该舱 → "
+        "无氧环境无法燃烧 → 火熄灭。破舱是蔓延的终止条件，不设火势天花板。" % (
+            fmt(float(trules.get("breachCoolRate", 20.0)), 0)))
+    add("- **搬运守恒**：入队只验料(含队列预留)不扣料 → 乘员到仓储逐趟 `manual_carry` 把实物搬到工地 → "
+        "完工从工地消耗；取消/作废/拆除不散地返还、不凭空生成，杜绝刷物品。")
+    add("- **不做**：灭火工种与灭火行为、乘员烧伤、火跨真空格、材质合成配方、燃烧耗氧、"
+        "美观/社交/疼痛想法的记忆型事件、精神崩溃与灵感事件、屋顶分类、食物冷藏、中暑/低温症。")
     add("")
 
     add("调参建议：改 `decayRate` 动整体节奏，改 `seekBelow` 动「什么时候去」，"

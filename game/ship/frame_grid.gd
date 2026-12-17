@@ -405,7 +405,8 @@ func _cell(at: Vector2i) -> Dictionary:
 			"frame": "", "floor": "", "wall": "", "door": "",
 			"door_open": false, "structure": "", "hp": {}, "inventory": {},
 			"structure_origin": Vector2i(-1, -1), "structure_size": Vector2i.ONE,
-			"structure_cells": [], "structure_rot": 0
+			"structure_cells": [], "structure_rot": 0,
+			"fire": false, "breached": false
 		}
 	return cells[at]
 
@@ -415,3 +416,105 @@ func _max_hp(def_name: String) -> float:
 		return 1.0
 	var def := db.get_def(def_name)
 	return 1.0 if def == null else float(def.get_field("hp", 1.0))
+
+
+# ---------- 火与破舱（第 6 阶段） ----------
+
+## 指定层的当前耐久比例 0–1；层不存在返回 0。
+func hp_ratio(at: Vector2i, layer: String) -> float:
+	var cell: Dictionary = cells.get(at, {})
+	if cell.is_empty():
+		return 0.0
+	var name := str(cell.get(layer, ""))
+	if name.is_empty():
+		return 0.0
+	var max_hp := _max_hp(name)
+	if max_hp <= 0.0:
+		return 0.0
+	return clampf(float((cell["hp"] as Dictionary).get(layer, max_hp)) / max_hp, 0.0, 1.0)
+
+
+func set_fire(at: Vector2i, layer: String) -> void:
+	var cell: Dictionary = _cell(at)
+	cell["fire"] = not layer.is_empty()
+	cell["fire_layer"] = layer
+
+
+func is_fire(at: Vector2i) -> bool:
+	var cell: Dictionary = cells.get(at, {})
+	return not cell.is_empty() and bool(cell.get("fire", false))
+
+
+func fire_layer(at: Vector2i) -> String:
+	var cell: Dictionary = cells.get(at, {})
+	return "" if cell.is_empty() else str(cell.get("fire_layer", ""))
+
+
+func extinguish(at: Vector2i) -> void:
+	set_fire(at, "")
+
+
+func fire_cells() -> Array:
+	var out: Array = []
+	for at in cells.keys():
+		if bool((cells[at] as Dictionary).get("fire", false)):
+			out.append(at)
+	return out
+
+
+func clear_all_fires() -> void:
+	for at in cells.keys():
+		var cell: Dictionary = cells[at]
+		cell["fire"] = false
+		cell["fire_layer"] = ""
+
+
+## 破舱标记留在格上：舱室重算后按格坐标迁移，不随 room index 失效。
+func mark_breach(at: Vector2i) -> void:
+	var cell: Dictionary = _cell(at)
+	cell["breached"] = true
+	cell["fire"] = false
+	cell["fire_layer"] = ""
+
+
+func is_breached(at: Vector2i) -> bool:
+	var cell: Dictionary = cells.get(at, {})
+	return not cell.is_empty() and bool(cell.get("breached", false))
+
+
+func breached_cells() -> Array:
+	var out: Array = []
+	for at in cells.keys():
+		if bool((cells[at] as Dictionary).get("breached", false)):
+			out.append(at)
+	return out
+
+
+## 火对指定层扣耐久。设施归零 → 焚毁并返回 "structure:名字"；
+## 墙/门/基架归零 → 保留层名（几何不变）并标记破舱，返回 "breach"。
+## 只打指定层，避免 apply_damage 逐层下探把基架一起清掉。
+func heat_damage(at: Vector2i, amount: float, layer: String) -> String:
+	var cell: Dictionary = cells.get(at, {})
+	if cell.is_empty():
+		return ""
+	var name := str(cell.get(layer, ""))
+	if name.is_empty():
+		return ""
+	var def := db.get_def(name) if db != null else null
+	if def == null or not bool(def.get_field("flammable", false)):
+		return ""
+	var hp: Dictionary = cell["hp"]
+	var remaining := float(hp.get(layer, _max_hp(name))) - amount
+	if remaining > 0.0:
+		hp[layer] = remaining
+		return ""
+	hp[layer] = 0.0
+	if layer == "structure":
+		set_structure(at, "", true)
+		cell["fire"] = false
+		cell["fire_layer"] = ""
+		return "structure:" + name
+	cell["breached"] = true
+	cell["fire"] = false
+	cell["fire_layer"] = ""
+	return "breach"

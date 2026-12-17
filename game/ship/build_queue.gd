@@ -9,7 +9,8 @@ extends RefCounted
 class_name BuildQueue
 
 const STATE_WAITING := "waiting"     # 还没派人
-const STATE_MOVING := "moving"       # 已派人，正在走过去
+const STATE_HAULING := "hauling"     # 已派人，正在从仓储把材料搬到工地
+const STATE_MOVING := "moving"       # 材料齐备，正在走向施工点
 const STATE_WORKING := "working"     # 到位，正在施工
 
 var jobs: Array[Dictionary] = []
@@ -20,7 +21,8 @@ var paused: bool = false
 
 ## priority：1 最高、4 最低；派工按升序取，同优先级保持入队顺序。
 func enqueue(def_name: String, origin: Vector2i, rotation: int,
-		cells: Array[Vector2i], work_total: float, priority: int = 3) -> Dictionary:
+		cells: Array[Vector2i], work_total: float, priority: int = 3,
+		cost: Dictionary = {}, source: Vector2i = Vector2i(-1, -1)) -> Dictionary:
 	var job := {
 		"id": _next_id,
 		"def_name": def_name,
@@ -30,7 +32,11 @@ func enqueue(def_name: String, origin: Vector2i, rotation: int,
 		"work_total": maxf(1.0, work_total),
 		"work_done": 0.0,
 		"quality": 1.0,
-		"state": STATE_WAITING,
+		"state": STATE_HAULING if not cost.is_empty() else STATE_WAITING,
+		# 有效造价（{资源: 数量}）与已搬到 origin 格的数量；全程实物守恒，不凭空生成/散地。
+		"cost": cost.duplicate(),
+		"delivered": {},
+		"source": source,
 		"assigned": null,
 		"spot": Vector2i(-1, -1),
 		"priority": clampi(priority, 1, 4),

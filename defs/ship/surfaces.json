@@ -5,7 +5,10 @@
     "label": "def.FloorDef.MetalFloor.label",
     "bonusType": "comfort",
     "bonusValue": 0.1,
-    "mass": 1
+    "mass": 1,
+    "material": "Steel",
+    "ignitionC": 72.0,
+    "flammable": false
   },
   {
     "def_type": "FloorDef",
@@ -13,7 +16,10 @@
     "label": "def.FloorDef.WoodFloor.label",
     "bonusType": "comfort",
     "bonusValue": 0.25,
-    "mass": 0.8
+    "mass": 0.8,
+    "material": "Fabric",
+    "ignitionC": 42.0,
+    "flammable": false
   },
   {
     "def_type": "WallDef",
@@ -21,7 +27,10 @@
     "label": "def.WallDef.HullWall.label",
     "hp": 80,
     "mass": 3,
-    "sealIntegrity": true
+    "sealIntegrity": true,
+    "material": "Steel",
+    "ignitionC": 72.0,
+    "flammable": true
   },
   {
     "def_type": "DoorDef",
@@ -29,6 +38,9 @@
     "label": "def.DoorDef.BulkheadDoor.label",
     "hp": 60,
     "mass": 2,
-    "openCloseTime": 0.5
+    "openCloseTime": 0.5,
+    "material": "Steel",
+    "ignitionC": 72.0,
+    "flammable": false
   }
 ]

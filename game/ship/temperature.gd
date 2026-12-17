@@ -46,22 +46,28 @@ func update(delta: float, supplied: Dictionary) -> void:
 	var ext_cool := float(rules.get("exteriorCoolPerWall", 1.5))
 	var max_cond := float(rules.get("maxConductionC", 12.0))
 	var min_c := float(rules.get("minC", -270.0))
-	var max_c := float(rules.get("maxC", 120.0))
+	var fire_per := float(rules.get("fireHeatPerStructure", 2.0))
+	var breach_rate := float(rules.get("breachCoolRate", 20.0))
 	var targets: Dictionary = {}
 	for i in range(rooms.rooms.size()):
+		# 破舱：舱体漏气，目标直接指宇宙背景温度，速率另取 breachCoolRate。
+		if bool(rooms.room_breached.get(i, false)):
+			targets[i] = SPACE_C
+			continue
 		var cur := float(room_c.get(i, CABIN_C if supplied.has(i) else DEPRESSURIZED_C))
 		var target := CABIN_C if supplied.has(i) else DEPRESSURIZED_C
-		target += _heat_bonus(i) * heat_per
+		target += (_heat_bonus(i) + float(rooms.room_fire_count.get(i, 0)) * fire_per) * heat_per
 		target += _conduction_delta(i, cur, share, vent_share, max_cond)
 		target -= float(rooms.room_exposure.get(i, 0.0)) * ext_cool
-		targets[i] = clampf(target, min_c, max_c)
+		# 上界不设硬性天花板：温度由热源档数、火势产热与破舱失温自然决定。
+		targets[i] = maxf(target, min_c)
 	for i in targets.keys():
 		var cur := float(room_c.get(i, targets[i]))
 		var to := float(targets[i])
 		if is_equal_approx(cur, to):
 			room_c[i] = to
 			continue
-		var rate := HEAT_RATE if to > cur else COOL_RATE
+		var rate := breach_rate if bool(rooms.room_breached.get(i, false)) else (HEAT_RATE if to > cur else COOL_RATE)
 		room_c[i] = move_toward(cur, to, rate * delta)
 
 
@@ -119,19 +125,19 @@ func thermal_rules() -> Dictionary:
 		return {}
 	var out := {}
 	for key in ["heatPerSource", "conductionShare", "ventShare", "doubleWallFactor",
-			"exteriorCoolPerWall", "maxConductionC", "minC", "maxC",
-			"ignitionC", "ignitionDamagePerSec"]:
+			"exteriorCoolPerWall", "maxConductionC", "minC",
+			"ignitionDamagePerSec", "fireHeatPerStructure", "breachCoolRate",
+			"ignitionChancePerDegree", "ignitionChanceMax"]:
 		out[key] = def.get_field(key, 0.0)
 	return out
 
 
-## 舱温达到 ignitionC 的舱 index 列表，供主循环做自燃灼烧。
-func hot_rooms(ignition_c: float) -> Array[int]:
-	var out: Array[int] = []
-	for i in room_c.keys():
-		if float(room_c[i]) >= ignition_c:
-			out.append(int(i))
-	return out
+## 该舱当前温度（°C）；缺条目时按供氧状态取基准值。
+## 概率式点燃逐建筑比较用，不再有全局 hot_rooms 阈值判定。
+func room_temperature(index: int) -> float:
+	if room_c.has(index):
+		return float(room_c[index])
+	return CABIN_C if oxygen_rooms.has(index) else DEPRESSURIZED_C
 
 
 ## 该格温度（°C）。舱内取房间当前温度；舱外为宇宙背景温度。

@@ -8,7 +8,10 @@
     "mass": 5,
     "buildCost": {
       "materials": 2
-    }
+    },
+    "material": "Steel",
+    "flammable": true,
+    "ignitionC": 72.0
   },
   {
     "def_type": "FrameDef",
@@ -18,6 +21,9 @@
     "mass": 9,
     "buildCost": {
       "materials": 5
-    }
+    },
+    "material": "Steel",
+    "flammable": true,
+    "ignitionC": 72.0
   }
 ]

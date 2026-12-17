@@ -30,7 +30,11 @@
       "Oxygen": 0.3
     },
     "useVerb": "operate",
-    "heatOutput": 1
+    "heatOutput": 1,
+    "material": "Alloy",
+    "ignitionC": 82.0,
+    "hp": 100.0,
+    "beautyAura": 1.0
   },
   {
     "def_type": "StructureDef",
@@ -63,7 +67,11 @@
       "Comfort": 0.25
     },
     "useVerb": "operate",
-    "heatOutput": 1
+    "heatOutput": 1,
+    "material": "Alloy",
+    "ignitionC": 82.0,
+    "hp": 100.0,
+    "beautyAura": 1.0
   },
   {
     "def_type": "StructureDef",
@@ -96,7 +104,11 @@
     },
     "useVerb": "sleep",
     "beauty": 1,
-    "flammable": true
+    "flammable": true,
+    "material": "Fabric",
+    "ignitionC": 42.0,
+    "hp": 60.0,
+    "beautyAura": 1.05
   },
   {
     "def_type": "StructureDef",
@@ -127,7 +139,11 @@
     "restoreNeeds": {},
     "useVerb": "operate",
     "beauty": 1,
-    "flammable": true
+    "flammable": true,
+    "material": "Steel",
+    "ignitionC": 72.0,
+    "hp": 100.0,
+    "beautyAura": 1.02
   },
   {
     "def_type": "StructureDef",
@@ -158,7 +174,11 @@
     "restoreNeeds": {},
     "useVerb": "operate",
     "beauty": 1,
-    "flammable": true
+    "flammable": true,
+    "material": "Steel",
+    "ignitionC": 72.0,
+    "hp": 100.0,
+    "beautyAura": 1.02
   },
   {
     "def_type": "StructureDef",
@@ -192,7 +212,12 @@
     },
     "useVerb": "operate",
     "heatOutput": 2,
-    "beauty": -1
+    "beauty": -1,
+    "material": "Steel",
+    "ignitionC": 72.0,
+    "hp": 100.0,
+    "beautyAura": 0.92,
+    "flammable": true
   },
   {
     "def_type": "StructureDef",
@@ -226,7 +251,11 @@
       "Hunger": 0.45
     },
     "useVerb": "use",
-    "flammable": true
+    "flammable": true,
+    "material": "Polymer",
+    "ignitionC": 55.0,
+    "hp": 100.0,
+    "beautyAura": 1.0
   },
   {
     "def_type": "StructureDef",
@@ -256,7 +285,12 @@
     "useFor": 0.0,
     "useVerb": "use",
     "heatOutput": 3,
-    "beauty": -3
+    "beauty": -3,
+    "material": "Steel",
+    "ignitionC": 72.0,
+    "hp": 200.0,
+    "beautyAura": 0.85,
+    "flammable": true
   },
   {
     "def_type": "StructureDef",
@@ -286,7 +320,12 @@
     "useFor": 0.0,
     "useVerb": "use",
     "heatOutput": 2,
-    "beauty": -2
+    "beauty": -2,
+    "material": "Steel",
+    "ignitionC": 72.0,
+    "hp": 100.0,
+    "beautyAura": 0.88,
+    "flammable": true
   },
   {
     "def_type": "StructureDef",
@@ -315,7 +354,12 @@
     "uiOrder": 10,
     "useFor": 0.0,
     "useVerb": "use",
-    "beauty": -1
+    "beauty": -1,
+    "material": "Steel",
+    "ignitionC": 72.0,
+    "hp": 100.0,
+    "beautyAura": 0.95,
+    "flammable": true
   },
   {
     "def_type": "StructureDef",
@@ -346,7 +390,11 @@
     "useFor": 0.0,
     "useVerb": "use",
     "beauty": -1,
-    "flammable": true
+    "flammable": true,
+    "material": "Polymer",
+    "ignitionC": 55.0,
+    "hp": 100.0,
+    "beautyAura": 0.95
   },
   {
     "def_type": "StructureDef",
@@ -377,7 +425,11 @@
     "useFor": 0.0,
     "useVerb": "use",
     "beauty": -2,
-    "flammable": true
+    "flammable": true,
+    "material": "Polymer",
+    "ignitionC": 55.0,
+    "hp": 60.0,
+    "beautyAura": 0.9
   },
   {
     "def_type": "StructureDef",
@@ -411,7 +463,11 @@
     "useFor": 0.0,
     "useVerb": "use",
     "beauty": -1,
-    "flammable": true
+    "flammable": true,
+    "material": "Polymer",
+    "ignitionC": 55.0,
+    "hp": 100.0,
+    "beautyAura": 0.95
   },
   {
     "def_type": "StructureDef",
@@ -434,7 +490,12 @@
     "category": "CatStructure",
     "layer": "wall",
     "uiOrder": 10,
-    "insulation": 0.9
+    "insulation": 0.9,
+    "material": "Steel",
+    "ignitionC": 72.0,
+    "hp": 80.0,
+    "beautyAura": 1.0,
+    "flammable": true
   },
   {
     "def_type": "StructureDef",
@@ -457,7 +518,12 @@
     "category": "CatStructure",
     "layer": "door",
     "uiOrder": 20,
-    "insulation": 0.4
+    "insulation": 0.4,
+    "material": "Steel",
+    "ignitionC": 72.0,
+    "hp": 60.0,
+    "beautyAura": 1.0,
+    "flammable": true
   },
   {
     "def_type": "StructureDef",
@@ -479,7 +545,12 @@
     ],
     "category": "CatStructure",
     "layer": "frame",
-    "uiOrder": 30
+    "uiOrder": 30,
+    "material": "Steel",
+    "ignitionC": 72.0,
+    "hp": 100.0,
+    "beautyAura": 1.0,
+    "flammable": true
   },
   {
     "def_type": "StructureDef",
@@ -510,7 +581,11 @@
     },
     "useVerb": "use",
     "beauty": 3,
-    "flammable": true
+    "flammable": true,
+    "material": "Glass",
+    "ignitionC": 65.0,
+    "hp": 60.0,
+    "beautyAura": 1.15
   },
   {
     "def_type": "StructureDef",
@@ -530,6 +605,11 @@
     "insulation": 0.0,
     "vent": true,
     "beauty": 0,
-    "uiOrder": 2850
+    "uiOrder": 2850,
+    "material": "Steel",
+    "ignitionC": 72.0,
+    "hp": 80.0,
+    "beautyAura": 1.0,
+    "flammable": true
   }
 ]

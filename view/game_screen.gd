@@ -23,7 +23,6 @@ const SKILL_RULE_DEFAULTS: Dictionary = {
 	"interestWeights": [60, 30, 10], "interestXp": [0.35, 1.0, 1.5],
 }
 ## 拆除返还比例：抄 RimWorld BuildableDef.resourcesFractionWhenDeconstructed = 0.5
-const DEMOLISH_REFUND := 0.5
 ## 需求衰减系数（每秒 = decayRate × 0.002）：Hunger 1.0 → 12 游戏小时衰减至 0，
 ## Rest 0.75 → 16 游戏小时。与 PawnAI.DECAY_SCALE 同值，保证两条路径一致
 const NEED_DECAY_SCALE := 0.002
@@ -40,7 +39,8 @@ const BREAK_MINOR := 0.35
 const BREAK_MAJOR := 0.20
 const BREAK_EXTREME := 0.05
 ## 演示船开局物资。正式版应由星域 / 贸易 / 打捞供给，这里只为让建造与拆除闭环跑得通。
-const DEMO_STOCK: Dictionary = {"materials": 60.0, "steel": 30.0}
+## components 供玻璃类（观景窗）建造；材质影响造价后不再统一扣 materials。
+const DEMO_STOCK: Dictionary = {"materials": 60.0, "steel": 30.0, "components": 20.0}
 ## 页签面板左边线：与左下状态栏左边缘同一条线，工作 / 人员 / 管制 / 建筑四块统一左对齐。
 const LEFT_DOCK_X := 24.0
 
@@ -293,6 +293,9 @@ func _refresh_oxygen_supply() -> void:
 		var room_index := int(rooms.cell_to_room.get(cell, -1))
 		if room_index >= 0:
 			oxygen_rooms[room_index] = true
+	# 破舱：舱体漏气，生命维持供氧失效（无氧 → 火自灭）。
+	for index in rooms.room_breached.keys():
+		oxygen_rooms.erase(int(index))
 
 
 func _room_supplied(cell: Vector2i) -> bool:
@@ -686,7 +689,7 @@ func _process(delta: float) -> void:
 		clock.advance(1)
 		# 温度：供氧舱回温 / 失氧舱失温，先于需求推进，让 Comfort 读到当前值
 		temperature.update(STEP_SECONDS, oxygen_rooms)
-		_step_ignition(STEP_SECONDS)
+		_step_fire(STEP_SECONDS)
 		_step_pawns()
 		_step_builds()
 	_refresh_clock()
@@ -1120,8 +1123,7 @@ func _advance_job(job: Dictionary) -> void:
 	if builder == null:
 		builder = _pick_builder(job)
 		if builder == null:
-			job["state"] = BuildQueue.STATE_WAITING
-			return
+			return  # 保留原状态（waiting / hauling），不覆盖
 		_assign_job_to_builder(job, builder)
 		return
 
@@ -1130,6 +1132,11 @@ func _advance_job(job: Dictionary) -> void:
 		job["assigned"] = null
 		job["forced"] = false
 		job["state"] = BuildQueue.STATE_WAITING
+		return
+
+	# 搬运阶段：乘员先到仓储，逐趟把材料搬到工地，集齐后才去施工点。
+	if str(job["state"]) == BuildQueue.STATE_HAULING:
+		_advance_haul(job, builder)
 		return
 
 	if builder.cell != job["spot"]:
@@ -1184,18 +1191,23 @@ func _pick_builder(job: Dictionary) -> Pawn:
 	return best
 
 
-## 把 job 派给指定乘员：写施工点、路径、任务串；自动派工与手动指派共用同一入口。
+## 把 job 派给指定乘员：写目标点、路径、任务串；自动派工与手动指派共用同一入口。
+## 搬运阶段目标点是仓储格，施工阶段才是施工点。
 func _assign_job_to_builder(job: Dictionary, builder: Pawn) -> void:
-	var spot := build_queue.work_spot(job, builder.cell, grid)
-	if spot.x < 0:
+	var hauling := str(job["state"]) == BuildQueue.STATE_HAULING
+	var target: Vector2i = job["source"] if hauling else build_queue.work_spot(job, builder.cell, grid)
+	if not hauling and target.x < 0:
 		job["state"] = BuildQueue.STATE_WAITING
 		return
+	if hauling and target.x < 0:
+		target = build_queue.work_spot(job, builder.cell, grid)
 	job["assigned"] = builder
-	job["spot"] = spot
-	builder.path = nav.get_path(builder.cell, spot)
+	job["spot"] = target
+	builder.path = nav.get_path(builder.cell, target)
 	builder.current_task = "build:%d" % int(job["id"])
 	builder.behavior_state = "move"
-	job["state"] = BuildQueue.STATE_MOVING
+	if not hauling:
+		job["state"] = BuildQueue.STATE_MOVING
 
 
 func _on_queue_pause_toggled(paused: bool) -> void:
@@ -1242,10 +1254,10 @@ func _complete_job(job: Dictionary) -> void:
 	var build_def := db.get_def(def_name)
 	var layer := str(build_def.get_field("layer", "structure")) if build_def != null else "structure"
 	if not grid.can_place_build(origin, def_name, int(job["rotation"]), layer):
-		# 施工期间地形变了（被毁 / 被占）：任务作废
-		_refund_build(def_name, origin)
+		# 施工期间地形变了：任务作废。已搬材料留在工地格，仍在全船库存内，
+		# 不散地、不凭空生成，后续任务可复用。
 		if message_log != null:
-			message_log.push("建造作废 %s（%d,%d）：位置已不可用，材料已退回" % [
+			message_log.push("建造作废 %s（%d,%d）：位置已不可用，已搬材料留在工地" % [
 				Loc.def_label(def_name, db), origin.x, origin.y], MessageLog.KIND_FAIL)
 		print("[Build] 取消 %s (%d,%d)：位置已不可用" % [def_name, origin.x, origin.y])
 		_release_builder(job)
@@ -1275,6 +1287,10 @@ func _complete_job(job: Dictionary) -> void:
 			var tdef := db.get_def(thought)
 			var dur := float(tdef.get_field("duration", 120.0)) if tdef != null else 120.0
 			builder.add_thought(thought, dur)
+	# 工地消耗：已搬到 origin 格的材料按有效造价扣掉，实物守恒。
+	var cost: Dictionary = job.get("cost", {})
+	for key in cost.keys():
+		grid.remove_item(origin, str(key), float(cost[str(key)]))
 	grid.place_build(origin, def_name, int(job["rotation"]), layer, quality)
 	_say(job["assigned"] as Pawn, "done")
 	_release_builder(job)
@@ -1286,39 +1302,26 @@ func _complete_job(job: Dictionary) -> void:
 	print("[Build] 完工 %s (%d,%d) 品质 %.2f" % [def_name, origin.x, origin.y, quality])
 
 
-## 玩家取消队列任务：退材料、放人、出队。
+## 玩家取消队列任务：放人、出队。已搬材料留在工地格，仍在全船库存内，
+## 不散地退还、不凭空生成，后续任务可复用 → 无刷物品。
 func _cancel_job(job_id: int) -> void:
 	var job := build_queue.find(job_id)
 	if job.is_empty():
 		return
-	_refund_build(str(job["def_name"]), job["origin"])
 	_release_builder(job)
 	build_queue.remove(job_id)
 	if build_queue_panel != null:
 		build_queue_panel.refresh(build_queue.jobs, db, build_queue.paused)
 	if message_log != null:
-		message_log.push("已取消 %s，材料退回" % Loc.def_label(str(job["def_name"]), db),
+		message_log.push("已取消 %s，已搬材料留在工地" % Loc.def_label(str(job["def_name"]), db),
 			MessageLog.KIND_INFO)
-
-
-## 按 buildCost 全额退回（建造从未开始，材料原样还回）。
-func _refund_build(def_name: String, origin: Vector2i) -> void:
-	var def := db.get_def(def_name)
-	if def == null:
-		return
-	var cost: Dictionary = def.get_field("buildCost", {})
-	for key in cost.keys():
-		grid.add_item(origin, str(key), float(cost[key]))
 
 
 ## 造价文案，用于消息：「（材料×6）」；无造价返回空串。
 func _cost_text(cost: Dictionary) -> String:
 	if cost.is_empty():
 		return ""
-	var parts := PackedStringArray()
-	for key in cost.keys():
-		parts.append("%s×%.0f" % [str(COST_LABELS.get(str(key), str(key))), float(cost[key])])
-	return "　" + "、".join(parts)
+	return "　" + StructureCost.text(cost, COST_LABELS)
 
 
 func _release_builder(job: Dictionary) -> void:
@@ -1340,6 +1343,12 @@ func _on_world_changed() -> void:
 	nav.build(grid.size, grid.walkable_map())
 	rooms.recompute()
 	temperature.reset_rooms()
+	# 破舱舱必须立刻从供氧集合剔除；room_breached 由 recompute 按格标记重建。
+	_refresh_oxygen_supply()
+
+
+## 每趟搬运量：乘员走到仓储后按此额度逐 tick 把材料搬到工地格。
+const HAUL_PER_TRIP := 4.0
 
 
 func _on_build_requested(def_name: String, cell: Vector2i, rotation: int) -> void:
@@ -1352,31 +1361,98 @@ func _on_build_requested(def_name: String, cell: Vector2i, rotation: int) -> voi
 	var work := 10.0
 	if def != null:
 		work = float(def.get_field("workAmount", 10.0))
-	# 材料：不足直接拒单，不能先排队后补
-	var cost: Dictionary = def.get_field("buildCost", {}) if def != null else {}
-	var missing := PackedStringArray()
-	for key in cost.keys():
-		var need := float(cost[key])
-		var have := grid.total_items(str(key))
-		if have + 0.001 < need:
-			missing.append("%s 缺 %.0f" % [str(COST_LABELS.get(str(key), str(key))), need - have])
+	# 有效造价按材质换算；入队只验料不扣料，实物由乘员从仓储搬到工地后消耗。
+	var cost := StructureCost.of(def, db)
+	# 预留：已入队任务的整笔造价视为占用（含已搬到工地的实物，仍在全船库存内），
+	# 避免新任务把工地已备好的材料重复计入并搬走。
+	var reserved := {}
+	for pending in build_queue.jobs:
+		var pending_cost: Dictionary = pending.get("cost", {})
+		for key in pending_cost.keys():
+			reserved[str(key)] = float(reserved.get(str(key), 0.0)) + float(pending_cost[str(key)])
+	var missing := StructureCost.missing(grid, cost, COST_LABELS, reserved)
 	if not missing.is_empty():
 		if message_log != null:
 			message_log.push("材料不足，无法建造 %s：%s" % [
 				Loc.def_label(def_name, db), "、".join(missing)], MessageLog.KIND_FAIL)
 		return
-	for key in cost.keys():
-		grid.take_items(str(key), float(cost[key]))
-	build_queue.enqueue(def_name, cell, rotation, shape.absolute_cells(cell), work)
+	var source := _find_stock_cell(cost, cell)
+	build_queue.enqueue(def_name, cell, rotation, shape.absolute_cells(cell), work, 3, cost, source)
 	if build_queue_panel != null:
 		build_queue_panel.refresh(build_queue.jobs, db, build_queue.paused)
 	if message_log != null:
-		message_log.push("已入队 %s（%d,%d）　工作量 %.0f%s" % [
-			Loc.def_label(def_name, db), cell.x, cell.y, work, _cost_text(cost)], MessageLog.KIND_INFO)
-		if _available_builders() == 0:
-			message_log.push("没有乘员启用「建造」工作，任务会一直等待", MessageLog.KIND_WARN)
-	print("[Build] 入队 %s (%d,%d) 形状 %s 工作量 %.0f" % [
-		def_name, cell.x, cell.y, str(shape.size), work])
+		message_log.push("已入队 %s（%d,%d）　工作量 %.0f　待搬运 %s" % [
+			Loc.def_label(def_name, db), cell.x, cell.y, work,
+			StructureCost.text(cost, COST_LABELS)], MessageLog.KIND_INFO)
+
+
+## 仓储格：含所需材料的可走格，优先远离工地；找不到返回 (-1,-1)。
+func _find_stock_cell(cost: Dictionary, origin: Vector2i) -> Vector2i:
+	var best := Vector2i(-1, -1)
+	var best_score := -1.0
+	for at in grid.cells.keys():
+		var cell_at := at as Vector2i
+		if cell_at == origin or not grid.is_walkable(cell_at):
+			continue
+		var inv: Dictionary = (grid.cells[at] as Dictionary).get("inventory", {})
+		var score := 0.0
+		for key in cost.keys():
+			score += float(inv.get(str(key), 0.0))
+		if score > best_score and score > 0.0:
+			best_score = score
+			best = cell_at
+	return best
+
+
+## 从全船（排除全部在建工地格）找一格有所需材料的库存，供 Logistics.manual_carry 取货。
+## 排除所有在建工地，防止 A 任务把 B 任务已备好的材料搬走。
+func _find_item_cell(item: String, exclude: Vector2i) -> Vector2i:
+	var sites: Dictionary = {exclude: true}
+	for pending in build_queue.jobs:
+		sites[pending["origin"]] = true
+	for at in grid.cells.keys():
+		if sites.has(at):
+			continue
+		var inv: Dictionary = (grid.cells[at] as Dictionary).get("inventory", {})
+		if float(inv.get(item, 0.0)) > 0.001:
+			return at as Vector2i
+	return Vector2i(-1, -1)
+
+
+## 仓储 → 工地逐趟搬运；已搬量累计到 job.delivered。集齐后转去施工点。
+## 材料始终在全船 inventory 内移动，不 add_item 凭空生成、不散地。
+func _advance_haul(job: Dictionary, builder: Pawn) -> void:
+	var origin: Vector2i = job["origin"]
+	var source: Vector2i = job["source"]
+	if source.x >= 0 and builder.cell != source:
+		if builder.path.is_empty():
+			builder.path = nav.get_path(builder.cell, source)
+		job["state"] = BuildQueue.STATE_HAULING
+		return
+	var cost: Dictionary = job["cost"]
+	var delivered: Dictionary = job["delivered"]
+	for key in cost.keys():
+		var need := float(cost[str(key)]) - float(delivered.get(str(key), 0.0))
+		if need <= 0.001:
+			continue
+		var from_cell := _find_item_cell(str(key), origin)
+		if from_cell.x < 0:
+			return  # 材料暂时不可达（被别的任务占用），保持等待，不凭空补料
+		var moved := Logistics.manual_carry(grid, from_cell, origin, str(key), minf(need, HAUL_PER_TRIP))
+		delivered[str(key)] = float(delivered.get(str(key), 0.0)) + moved
+		break  # 每 tick 只搬一趟
+	var ready := true
+	for key in cost.keys():
+		if float(delivered.get(str(key), 0.0)) + 0.001 < float(cost[str(key)]):
+			ready = false
+			break
+	if not ready:
+		return
+	job["state"] = BuildQueue.STATE_MOVING
+	var spot := build_queue.work_spot(job, builder.cell, grid)
+	job["spot"] = spot
+	builder.path = nav.get_path(builder.cell, spot)
+	builder.behavior_state = "move"
 
 
 # ---------- 页签与面板 ----------
@@ -1653,56 +1729,89 @@ func _break_level(value: float) -> String:
 	return "稳定"
 
 
-## 自燃：舱温 ≥ ignitionC 时，舱内 flammable 设施按 ignitionDamagePerSec 持续受损，
-## 每 tick 最多焚毁一件。焚毁后：消息日志 + 同舱乘员记忆型想法 OnFire + 重算舱室。
-## wiki「环境温度足够高时物体自燃」的最小实现；不做火势蔓延、不点燃乘员、不改舱温。
-func _step_ignition(delta: float) -> void:
+## 概率式点燃（第 6 阶段）：温度超过建筑自身 ignitionC 越多，每 tick 点燃概率越高。
+## 阈值写在 StructureDef / WallDef / FrameDef 属性里（按材质填），概率曲线参数在 ThermalRuleDef，
+## 代码不写死任何温度。燃烧格按层扣耐久并贡献火势产热 → 舱温上升 → 逐级点燃更高燃点材质。
+## 墙 / 基架（金属）烧毁 → 舱体漏气 → 破舱舱高速失温 + 供氧失效 → 无氧灭火。
+## 破舱即蔓延终止条件，不设火势天花板、不点燃乘员、不做跨真空格蔓延。
+func _step_fire(delta: float) -> void:
 	if grid == null or rooms == null or db == null or temperature == null:
 		return
 	var rules := temperature.thermal_rules()
-	var ignition_c := float(rules.get("ignitionC", 60.0))
-	var dps := float(rules.get("ignitionDamagePerSec", 0.5))
-	var hot := temperature.hot_rooms(ignition_c)
-	if hot.is_empty():
-		return
-	var burned := ""
-	var burn_cell := Vector2i(-1, -1)
-	for room_index in hot:
-		if room_index < 0 or room_index >= rooms.rooms.size():
+	var per_degree := maxf(0.0, float(rules.get("ignitionChancePerDegree", 0.02)))
+	var chance_max := maxf(0.0, float(rules.get("ignitionChanceMax", 0.35)))
+	var dps := maxf(0.0, float(rules.get("ignitionDamagePerSec", 8.0)))
+	var breached_now := false
+	var burned_now := false
+	for at in grid.cells.keys():
+		var cell: Dictionary = grid.cells[at]
+		var room_index := rooms.room_index_for(at as Vector2i)
+		if room_index < 0:
 			continue
-		var seen: Dictionary = {}
-		for cell in rooms.rooms[room_index]["cells"]:
-			var at := cell as Vector2i
-			var origin := grid.structure_origin(at)
-			if origin.x < 0 or seen.has(origin):
+		var supplied := oxygen_rooms.has(room_index) and not bool(rooms.room_breached.get(room_index, false))
+		var on_fire := bool(cell.get("fire", false))
+		# 无氧环境无法燃烧：破舱或失压后火立即熄灭。
+		if not supplied:
+			if on_fire:
+				grid.extinguish(at as Vector2i)
+			continue
+		if on_fire:
+			var layer := str(cell.get("fire_layer", ""))
+			if layer.is_empty():
+				grid.extinguish(at as Vector2i)
 				continue
-			seen[origin] = true
-			var name := grid.structure_name_at(origin)
+			var result := grid.heat_damage(at as Vector2i, dps * delta, layer)
+			if result.begins_with("structure:"):
+				_report_burn(result.substr(10), at as Vector2i, room_index)
+				burned_now = true
+			elif result == "breach":
+				rooms.mark_breached_room(room_index)
+				_report_breach(at as Vector2i, room_index)
+				breached_now = true
+			continue
+		# 未着火：逐层比较（设施优先于墙 / 门 / 基架），取该格燃点最低的可燃层做概率判定。
+		var temp_c := temperature.room_temperature(room_index)
+		for layer_name in ["structure", "wall", "door", "frame"]:
+			var name := str(cell.get(layer_name, ""))
 			if name.is_empty():
 				continue
 			var def := db.get_def(name)
 			if def == null or not bool(def.get_field("flammable", false)):
 				continue
-			if not grid.apply_damage(origin, dps * delta).is_empty():
-				burned = name
-				burn_cell = origin
+			var over := temp_c - float(def.get_field("ignitionC", 60.0))
+			if over <= 0.0:
+				continue
+			var chance := clampf(over * per_degree, 0.0, chance_max) * delta
+			if _rng.randf() < chance:
+				grid.set_fire(at as Vector2i, layer_name)
 				break
-		if not burned.is_empty():
-			break
-	if burned.is_empty():
-		return
+	if burned_now or breached_now:
+		_on_world_changed()
+	rooms.refresh_fire_count()
+	if burned_now or breached_now:
+		rooms.refresh_beauty()
+
+
+## 设施焚毁：消息 + 同舱乘员 OnFire 记忆想法。
+func _report_burn(def_name: String, at: Vector2i, room_index: int) -> void:
 	if message_log != null:
-		message_log.push("自燃：%s 焚毁（%d,%d）" % [
-			Loc.def_label(burned, db), burn_cell.x, burn_cell.y], MessageLog.KIND_WARN)
-	print("[Ignition] %s 焚毁 (%d,%d)" % [burned, burn_cell.x, burn_cell.y])
+		message_log.push("燃烧：%s 焚毁（%d,%d）" % [
+			Loc.def_label(def_name, db), at.x, at.y], MessageLog.KIND_WARN)
+	print("[Fire] %s 焚毁 (%d,%d)" % [def_name, at.x, at.y])
 	var tdef := db.get_def("OnFire")
 	var dur := float(tdef.get_field("duration", 60.0)) if tdef != null else 60.0
-	var burn_room := int(rooms.cell_to_room.get(burn_cell, -1))
 	for subject in crew:
 		var pawn := subject as Pawn
-		if pawn != null and int(rooms.cell_to_room.get(pawn.cell, -1)) == burn_room:
+		if pawn != null and int(rooms.cell_to_room.get(pawn.cell, -1)) == room_index:
 			pawn.add_thought("OnFire", dur)
-	_on_world_changed()
+
+
+## 墙 / 基架烧毁导致漏气：显式破舱标记，供氧与温度由重算读取。
+func _report_breach(at: Vector2i, room_index: int) -> void:
+	if message_log != null:
+		message_log.push("舱体破损：%d 号舱漏气，供氧失效、温度高速排出（%d,%d）" % [
+			room_index, at.x, at.y], MessageLog.KIND_WARN)
+	print("[Breach] 舱 %d 漏气 (%d,%d)" % [room_index, at.x, at.y])
 
 
 ## 想法判定上下文：体感温度（含保暖/不含保暖两份）、种族舒适区、是否睡着、
@@ -1855,7 +1964,7 @@ func _on_context_requested(cell: Vector2i, kind: String, def_name: String, scree
 					"structure:" + def_name, queued),
 			})
 		options.append({
-			"label": "拆除（返还 %d%%）" % int(DEMOLISH_REFUND * 100.0),
+			"label": "拆除（无返还）",
 			"action": func() -> void: _demolish_structure(cell),
 		})
 	else:
@@ -2053,23 +2162,13 @@ func _demolish_at(cell: Vector2i, layer: int = -1) -> void:
 	var removed := grid.remove_build_at(cell)
 	if removed.is_empty():
 		return
-	var refund := PackedStringArray()
-	var def := db.get_def(removed)
-	if def != null:
-		var cost: Dictionary = def.get_field("buildCost", {})
-		for key in cost.keys():
-			var amount := int(round(float(cost[key]) * DEMOLISH_REFUND))
-			if amount > 0:
-				grid.add_item(origin, str(key), float(amount))
-				refund.append("%s×%d" % [str(COST_LABELS.get(str(key), str(key))), amount])
+	# 完工时材料已从工地消耗；拆除不再散地返还，避免凭空生成（刷物品）。
 	for job in build_queue.jobs.duplicate():
 		if job["origin"] == origin:
 			build_queue.remove(int(job["id"]))
 	_on_world_changed()
 	if message_log != null:
-		message_log.push("拆除 %s，返还 %s" % [
-			Loc.def_label(removed, db),
-			"、".join(refund) if not refund.is_empty() else "无"], MessageLog.KIND_INFO)
+		message_log.push("拆除 %s（无返还）" % Loc.def_label(removed, db), MessageLog.KIND_INFO)
 	print("[Build] 拆除 %s (%d,%d)" % [removed, origin.x, origin.y])
 
 

@@ -562,9 +562,9 @@ func _item_glyph(def: RingDef) -> String:
 	return str(CAT_GLYPH.get(str(def.get_field("category", "Misc")), "dot"))
 
 
-## 造价一行：材料2 钢材1
+## 造价一行：按材质换算后的有效造价（零件4 / 钢材20 …）。
 func _cost_text(def: RingDef) -> String:
-	var cost: Dictionary = def.get_field("buildCost", {})
+	var cost := StructureCost.of(def, db)
 	if cost.is_empty():
 		return "—"
 	var parts := PackedStringArray()
@@ -670,14 +670,23 @@ func _detail_lines(def: RingDef) -> PackedStringArray:
 		out.append("隔热 %d%%" % int(round(insul * 100.0)))
 	var beauty := float(def.get_field("beauty", 0.0))
 	if not is_equal_approx(beauty, 0.0):
-		out.append("美观 %+d" % int(round(beauty)))
+		out.append("基础美观 %+d" % int(round(beauty)))
+	var aura := float(def.get_field("beautyAura", 1.0))
+	if not is_equal_approx(aura, 1.0):
+		out.append("同舱美观乘区 ×%.2f" % aura)
+	var material := str(def.get_field("material", ""))
+	if not material.is_empty():
+		var mat := db.get_def(material) if db != null else null
+		var mult := float(mat.get_field("beautyMult", 1.0)) if mat != null else 1.0
+		out.append("材质 %s（美观 ×%.2f）" % [Loc.ref_label(material, db), mult])
+	var hp := float(def.get_field("hp", 0.0))
+	if hp > 0.0:
+		out.append("耐久 %.0f" % hp)
 	if bool(def.get_field("vent", false)):
 		out.append("通风孔：两侧舱快速均温，仍阻断通行")
 	if bool(def.get_field("flammable", false)):
-		var tr := db.get_def("ThermalRules") if db != null else null
-		var ic := float(tr.get_field("ignitionC", 60.0)) if tr != null else 60.0
-		out.append("可燃：舱温 ≥%d°C 时自燃" % int(round(ic)))
-	var cost: Dictionary = def.get_field("buildCost", {})
+		out.append("可燃：燃点 %d°C，超出越多越易点燃" % int(round(float(def.get_field("ignitionC", 60.0)))))
+	var cost := StructureCost.of(def, db)
 	if not cost.is_empty():
 		var parts := PackedStringArray()
 		for key in cost.keys():
